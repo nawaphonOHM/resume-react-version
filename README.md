@@ -6,7 +6,7 @@ A public React single-page résumé built with Ring UI and Tailwind CSS. It is k
 
 Features:
 
-- Sticky toolbar with section links, a scroll-spy, icon controls with tooltips, and a popover menu on small screens.
+- Sticky toolbar with section links, a scroll-spy, round online-link icons, icon controls with tooltips, and a popover menu on small screens.
 - Light and dark themes that follow the system until the reader chooses one, and a light theme on paper.
 - A hero with a live UTC+7 clock, an availability dot, and a favicon that follows the availability status.
 - Sections that mount when they scroll into view, each with its own loading and error placeholder.
@@ -76,6 +76,12 @@ Technology icons are processed in the browser with a shared, lazily loaded OpenC
 
 The asset host must allow cross-origin canvas access for processing. Content security policies must allow the CDN module and its WebAssembly runtime, remote images, and `data:` image URLs. If OpenCV, an image, or canvas access is unavailable, the original icon stays visible on the white surface.
 
+### Online link enhancement
+
+Online link logos go through the same OpenCV contrast step. The contrast PNG is then traced to SVG with imagetracerjs, loaded once from `https://cdn.jsdelivr.net/npm/imagetracerjs/+esm`. The traced SVG is accepted only if it passes a strict allowlist in `src/services/traced-svg-validation.ts`: one `svg` root with `path` children, a limited set of attributes, and safe colours, numbers and path data. It is shown as an `<img>` data URL, never injected as markup. The icon background is sampled from the most common opaque corner colour.
+
+While a logo is processed, the icon shows a decorative ring and is marked `aria-busy`. Every failure falls back to the original logo, which is drawn in grayscale at rest and in colour on hover or focus. A link without a usable logo shows a generic link glyph.
+
 ## Theme
 
 - The initial theme is the stored choice, otherwise the system preference, otherwise light.
@@ -98,7 +104,9 @@ Some Material details cannot be reached this way and are accepted differences: t
 
 ## Navigation
 
-The toolbar shows a static `NI` brand mark that links to `#about`, five section links (About, Experience, Education, Skills, Profile), a theme control and a download control. Below 48 rem the section links and the download action move into a popover menu.
+The toolbar shows a static `NI` brand mark that links to `#about`, five section links (About, Experience, Education, Skills, Profile), the online links, a theme control and a download control. Below 48 rem the section links and the download action move into a popover menu.
+
+The online links are 44 px round icons that open in a new tab, each with an `Open {label} in a new tab` tooltip. The strip scrolls sideways without a visible scrollbar when space is short, while the controls stay in place. On paper the toolbar is hidden and an `Online` list prints each label with its URL.
 
 The active section is the one that crosses a line at 18 % of the viewport height, or the nearest one to that line. It is recalculated on scroll and resize, at most once every 100 ms, and on hash changes.
 
@@ -120,7 +128,6 @@ Zoom belongs to the image itself. There are no wrapper buttons and no keyboard t
 - A touch tap toggles the preview.
 - A preview opens only when the image is drawn smaller than its natural size, with a 1 % tolerance.
 - Escape, a pointer press outside, a load error, or the image no longer being downscaled closes the preview.
-- The GitHub link logo does not zoom on touch, so a tap follows the link.
 
 `ImageZoomProvider` owns the single preview and renders it in a portal. Each image attaches itself with the `useImageZoom` hook.
 
@@ -167,6 +174,8 @@ graph TD
 
     subgraph Page["Résumé page"]
         RESUME --> HEADER["Header"]
+        HEADER --> ONLINE["OnlineLinkIcon"]
+        ONLINE --> ARTWORK["useOnlineLinkArtwork"]
         RESUME --> ZOOM["ImageZoomProvider"]
         RESUME --> CONFIRM["DownloadConfirmDialog"]
         RESUME --> FOOTER["Footer"]

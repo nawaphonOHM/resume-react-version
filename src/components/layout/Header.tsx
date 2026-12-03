@@ -8,7 +8,12 @@ import {
 import { Directions } from "@jetbrains/ring-ui-built/components/popup/popup.consts";
 import Tooltip from "@jetbrains/ring-ui-built/components/tooltip/tooltip";
 import type { Theme } from "../../hooks/use-theme";
-import { resumeSections, type ResumeSectionId } from "../../resume-data";
+import {
+  resumeSections,
+  type ResumeLink,
+  type ResumeSectionId,
+} from "../../resume-data";
+import { OnlineLinkIcon } from "../common/OnlineLinkIcon";
 import {
   chevronRightIcon,
   darkModeIcon,
@@ -21,6 +26,7 @@ import {
 
 export interface HeaderProps {
   activeSection: ResumeSectionId;
+  links: readonly ResumeLink[];
   theme: Theme;
   onToggleTheme: () => void;
   downloadAvailable: boolean | null;
@@ -189,6 +195,7 @@ function MobileMenu(props: MobileMenuProps) {
 
 export function Header({
   activeSection,
+  links,
   theme,
   onToggleTheme,
   ...download
@@ -213,6 +220,18 @@ export function Header({
 
           <span className="flex-1" />
 
+          {links.length > 0 && (
+            <nav className="online-links" aria-label="Online links">
+              <ul className="online-links-list">
+                {links.map((link) => (
+                  <li key={`${link.label}-${link.url}`}>
+                    <OnlineLinkIcon link={link} />
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
           <div
             className="navigation-controls flex items-center gap-1"
             role="group"
@@ -228,6 +247,22 @@ export function Header({
           </div>
         </div>
       </header>
+
+      {links.length > 0 && (
+        <section
+          className="print-online-links"
+          aria-labelledby="print-online-heading"
+        >
+          <h2 id="print-online-heading">Online</h2>
+          <ul>
+            {links.map((link) => (
+              <li key={`${link.label}-${link.url}`}>
+                <strong>{link.label}:</strong> {link.url}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

@@ -13,11 +13,13 @@ export interface TechnologyIconPresentation {
   background: TechnologyIconBackground;
 }
 
-const SURFACE_BACKGROUNDS: Record<"light" | "dark", TechnologyIconBackground> =
-  {
-    light: "#ffffff",
-    dark: "#0d1b2d",
-  };
+export const SURFACE_BACKGROUNDS: Record<
+  "light" | "dark",
+  TechnologyIconBackground
+> = {
+  light: "#ffffff",
+  dark: "#0d1b2d",
+};
 
 export interface Disposable {
   delete?: () => void;

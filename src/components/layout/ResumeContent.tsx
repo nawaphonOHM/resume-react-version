@@ -108,10 +108,10 @@ export function ResumeContent({ profile, renderAll }: ResumeContentProps) {
       >
         <EducationSection education={profile.education} />
 
-        <aside aria-label="Skills and public profile">
+        <aside aria-label="Skills and profile details">
           <SkillsSection skills={profile.skills} />
 
-          <ProfileSection details={profile.details} links={profile.links} />
+          <ProfileSection details={profile.details} />
         </aside>
       </DeferredSection>
     </>
