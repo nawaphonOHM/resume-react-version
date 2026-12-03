@@ -29,7 +29,7 @@ function InstitutionLogo({ logo, institution }: InstitutionLogoProps) {
 
   return (
     <span
-      className={`institution-logo-frame institution-logo-frame--${logo.surface} grid h-14 w-32 shrink-0 place-items-center overflow-hidden rounded-2xl border border-solid border-outline p-2 max-[30rem]:h-12 max-[30rem]:w-26`}
+      className={`institution-logo-frame institution-logo-frame--${logo.surface} grid h-14 w-32 shrink-0 place-items-center overflow-hidden rounded-2xl border border-solid border-outline p-2 max-xs:h-12 max-xs:w-26`}
       aria-hidden="true"
     >
       <img
@@ -48,7 +48,7 @@ function InstitutionLogo({ logo, institution }: InstitutionLogoProps) {
 function EducationOverview({ education }: EducationSectionProps) {
   return (
     <div className="education-overview">
-      <div className="institution-identity flex min-w-0 items-center gap-[clamp(1rem,3vw,1.5rem)] max-[30rem]:flex-col max-[30rem]:items-start">
+      <div className="institution-identity flex min-w-0 items-center gap-[clamp(1rem,3vw,1.5rem)] max-xs:flex-col max-xs:items-start">
         <InstitutionLogo
           logo={education.institutionLogo}
           institution={education.institution}

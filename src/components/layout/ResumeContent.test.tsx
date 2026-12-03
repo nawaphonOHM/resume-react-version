@@ -209,8 +209,11 @@ describe("ResumeContent sections", () => {
     expect(section(container, "#profile").textContent).toContain(
       "089-999-9999",
     );
-    expect(section(container, "#profile").textContent).toContain(
+    expect(section(container, "#profile").textContent).not.toContain(
       "Custom Portfolio",
+    );
+    expect(section(container, "#skills").closest("aside")?.ariaLabel).toBe(
+      "Skills and profile details",
     );
   });
 

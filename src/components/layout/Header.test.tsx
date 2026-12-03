@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ResumeLink } from "../../resume-data";
 import { Header, type HeaderProps } from "./Header";
 
 const SECTION_LABELS = [
@@ -20,6 +21,7 @@ const SECTION_LABELS = [
 function createProps(overrides: Partial<HeaderProps> = {}): HeaderProps {
   return {
     activeSection: "experience",
+    links: [],
     theme: "light",
     onToggleTheme: vi.fn(),
     downloadAvailable: true,
@@ -63,6 +65,23 @@ function menuDownloadItem(menu: HTMLElement): HTMLButtonElement {
   return item;
 }
 
+function expectOnlineLinkAnchors(nav: HTMLElement, links: ResumeLink[]) {
+  const anchors = within(nav).getAllByRole("link");
+  expect(anchors).toHaveLength(links.length);
+  expect(anchors.map((anchor) => anchor.getAttribute("href"))).toEqual(
+    links.map(({ url }) => url),
+  );
+  expect(anchors.map((anchor) => anchor.getAttribute("target"))).toEqual(
+    links.map(() => "_blank"),
+  );
+  expect(anchors.map((anchor) => anchor.getAttribute("rel"))).toEqual(
+    links.map(() => "noopener noreferrer"),
+  );
+  expect(anchors.map((anchor) => anchor.getAttribute("aria-label"))).toEqual(
+    links.map(({ label }) => label),
+  );
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -104,6 +123,33 @@ describe("Header toolbar", () => {
       null,
       null,
     ]);
+  });
+
+  it("renders online links in the toolbar and print list", () => {
+    const links: ResumeLink[] = [
+      { label: "GitHub", url: "https://github.com/example" },
+      { label: "Portfolio", url: "https://example.test/portfolio" },
+    ];
+    const { container } = renderHeader({ links });
+    const nav = screen.getByRole("navigation", { name: "Online links" });
+    expectOnlineLinkAnchors(nav, links);
+
+    const printList = container.querySelector(".print-online-links");
+    expect(printList?.querySelector("h2")?.textContent).toBe("Online");
+    expect(
+      Array.from(printList?.querySelectorAll("li") ?? [], (item) =>
+        item.textContent.trim(),
+      ),
+    ).toEqual(links.map(({ label, url }) => `${label}: ${url}`));
+  });
+
+  it("renders no online link sections when links are empty", () => {
+    const { container } = renderHeader();
+
+    expect(screen.queryByRole("navigation", { name: "Online links" })).toBe(
+      null,
+    );
+    expect(container.querySelector(".print-online-links")).toBeNull();
   });
 
   it("offers no print control", () => {

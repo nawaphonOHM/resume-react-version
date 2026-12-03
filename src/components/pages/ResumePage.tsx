@@ -92,6 +92,7 @@ export function ResumePage({ theme, onToggleTheme }: ResumePageProps) {
     <div className="resume-page">
       <Header
         activeSection={activeSection}
+        links={profile?.links ?? []}
         theme={theme}
         onToggleTheme={onToggleTheme}
         downloadAvailable={download.downloadAvailable}
@@ -104,7 +105,7 @@ export function ResumePage({ theme, onToggleTheme }: ResumePageProps) {
       />
 
       <main id="main-content" tabIndex={-1} className="resume-main">
-        <div className="resume-content relative z-[1] mx-auto w-full max-w-resume px-4 sm:px-6 lg:px-8">
+        <div className="resume-content relative z-1 mx-auto w-full max-w-resume px-4 sm:px-6 lg:px-8">
           <ImageZoomProvider>
             {renderMainContent({
               isLoading,
