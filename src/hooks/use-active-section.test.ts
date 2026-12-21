@@ -75,11 +75,11 @@ describe("useActiveSection fragments", () => {
   });
 
   it("initializes from the current section fragment", () => {
-    window.history.replaceState(null, "", "/#skills");
+    window.history.replaceState(null, "", "/#experience");
 
     const { result } = renderHook(() => useActiveSection());
 
-    expect(result.current.activeSection).toBe("skills");
+    expect(result.current.activeSection).toBe("experience");
   });
 
   it("follows fragment changes that name a section", () => {
@@ -107,21 +107,21 @@ describe("useActiveSection scanline", () => {
   it("falls back to the nearest visible section above or below the line", () => {
     const { result } = renderHook(() => useActiveSection());
 
-    scrollTo({ education: [-400, 120], skills: [260, 700] });
-    expect(result.current.activeSection).toBe("skills");
+    scrollTo({ education: [-400, 120], experience: [260, 700] });
+    expect(result.current.activeSection).toBe("experience");
 
-    scrollTo({ education: [150, 170], skills: [500, 900] });
+    scrollTo({ education: [150, 170], experience: [500, 900] });
     expect(result.current.activeSection).toBe("education");
   });
 
   it("ignores sections outside the viewport and keeps the last selection", () => {
     const { result } = renderHook(() => useActiveSection());
 
-    scrollTo({ profile: [400, 900] });
-    expect(result.current.activeSection).toBe("profile");
+    scrollTo({ experience: [400, 900] });
+    expect(result.current.activeSection).toBe("experience");
 
     scrollTo({ about: [-900, 0], experience: [VIEWPORT_HEIGHT, 3000] });
-    expect(result.current.activeSection).toBe("profile");
+    expect(result.current.activeSection).toBe("experience");
   });
 
   it("picks up sections that replace their placeholders", () => {
@@ -154,17 +154,17 @@ describe("useActiveSection viewport events", () => {
 
   it("updates on resize", () => {
     const { result } = renderHook(() => useActiveSection());
-    placeSections({ skills: [0, 900] });
+    placeSections({ experience: [0, 900] });
 
     dispatchViewportEvent("resize");
     advance(THROTTLE_MS);
 
-    expect(result.current.activeSection).toBe("skills");
+    expect(result.current.activeSection).toBe("experience");
   });
 
   it("removes its listeners and pending timer on unmount", () => {
     const { result, unmount } = renderHook(() => useActiveSection());
-    placeSections({ profile: [0, 900] });
+    placeSections({ experience: [0, 900] });
     dispatchViewportEvent("scroll");
 
     unmount();

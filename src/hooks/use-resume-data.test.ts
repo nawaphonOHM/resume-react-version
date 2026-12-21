@@ -32,10 +32,18 @@ const mockEducation: ResumeEducation = {
 const defaultDataMap: Record<string, unknown> = {
   "/names": "Nawaphon Isarathanachaikul",
   "/titles": "Software Engineer",
-  "/summaries": ["Passionate engineer."],
+  "/summaries": [
+    { title: "Second", detail: "Second summary.", order_number: 2 },
+    { title: "First", detail: "First summary.", order_number: 1 },
+  ],
   "/details": defaultResumeData.details,
   "/links": defaultResumeData.links,
-  "/skills": ["Go", "React", "TypeScript"],
+  "/skills": [
+    { name: "Go", url: "go.svg" },
+    { name: "React", url: "https://cdn.example.com/react.svg" },
+    { name: "TypeScript", url: "typescript.svg" },
+  ],
+  "/experiences/summary": "Backend service delivery.",
   "/experiences": [mockExperience],
   "/educations": mockEducation,
 };
@@ -77,7 +85,11 @@ const raceResourceMap: Record<string, unknown> = {
   "/summaries": defaultDataMap["/summaries"],
   "/details": defaultResumeData.details,
   "/links": defaultResumeData.links,
-  "/skills": ["Go", "React"],
+  "/skills": [
+    { name: "Go", url: "go.svg" },
+    { name: "React", url: "react.svg" },
+  ],
+  "/experiences/summary": "Backend service delivery.",
   "/experiences": [mockExperience],
   "/educations": mockEducation,
 };
@@ -113,6 +125,12 @@ function createRaceMockFetch(fetchResolvers: Array<() => void>) {
   });
 }
 
+function waitForLoadingToFinish(result: { current: { isLoading: boolean } }) {
+  return waitFor(() => {
+    expect(result.current.isLoading).toBe(false);
+  });
+}
+
 describe("useResumeData hook orchestration", () => {
   describe("lifecycle orchestration and reload", () => {
     it("loads profile and reaches 100% progress on successful fetch", async () => {
@@ -122,11 +140,21 @@ describe("useResumeData hook orchestration", () => {
       );
 
       expect(result.current.isLoading).toBe(true);
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false);
-      });
+      await waitForLoadingToFinish(result);
 
       expect(result.current.profile?.name).toBe("Nawaphon Isarathanachaikul");
+      expect(result.current.profile).toMatchObject({
+        summary: [{ order_number: 1 }, { order_number: 2 }],
+        skills: [
+          { name: "Go", iconSrc: "https://ohm-mho.space/assets/go.svg" },
+          { name: "React", iconSrc: "https://cdn.example.com/react.svg" },
+          {
+            name: "TypeScript",
+            iconSrc: "https://ohm-mho.space/assets/typescript.svg",
+          },
+        ],
+        experienceSummary: "Backend service delivery.",
+      });
       expect(result.current.progress).toBe(100);
       expect(result.current.hasError).toBe(false);
     });
@@ -141,9 +169,7 @@ describe("useResumeData hook orchestration", () => {
         }),
       );
 
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false);
-      });
+      await waitForLoadingToFinish(result);
 
       expect(result.current.profile).toBeUndefined();
       expect(result.current.hasError).toBe(true);
@@ -159,9 +185,7 @@ describe("useResumeData hook orchestration", () => {
         }),
       );
 
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false);
-      });
+      await waitForLoadingToFinish(result);
 
       expect(result.current.profile).toBeUndefined();
       expect(result.current.hasError).toBe(true);
@@ -183,9 +207,7 @@ describe("useResumeData hook orchestration", () => {
         result.current.reloadAll();
       });
 
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false);
-      });
+      await waitForLoadingToFinish(result);
 
       expect(result.current.profile?.name).toBe("Nawaphon Isarathanachaikul");
       expect(result.current.progress).toBe(100);
@@ -254,7 +276,7 @@ describe("useResumeData hook orchestration", () => {
   });
 
   describe("progress tracking and validation fallback", () => {
-    it("updates progress incrementally to intermediate 12.5% and 50% as resources resolve", async () => {
+    it("updates progress in ninths as resources resolve", async () => {
       const resolvers: Record<string, (value: unknown) => void> = {};
 
       const mockFetch = vi.fn().mockImplementation((url: string) => {
@@ -286,30 +308,31 @@ describe("useResumeData hook orchestration", () => {
 
       expect(result.current.progress).toBe(0);
 
-      // 1 of 8 resolved -> 12.5%
+      // 1 of 9 resolved
       act(() => {
         resolvers["/names"](undefined);
       });
       await waitFor(() => {
-        expect(result.current.progress).toBe(12.5);
+        expect(result.current.progress).toBe(100 / 9);
       });
 
-      // 3 more resolved (4 total of 8) -> 50%
+      // 3 more resolved (4 total of 9)
       act(() => {
         for (const key of ["/titles", "/summaries", "/details"]) {
           resolvers[key](undefined);
         }
       });
       await waitFor(() => {
-        expect(result.current.progress).toBe(50);
+        expect(result.current.progress).toBe((4 / 9) * 100);
       });
 
-      // Resolve remaining 4
+      // Resolve remaining 5
       act(() => {
         for (const key of [
           "/links",
           "/skills",
           "/experiences",
+          "/experiences/summary",
           "/educations",
         ]) {
           resolvers[key](undefined);
@@ -329,17 +352,17 @@ describe("useResumeData hook orchestration", () => {
         useResumeData({ fetchFn: mockFetch as unknown as typeof fetch }),
       );
 
-      expect(fetchResolvers.length).toBe(8);
+      expect(fetchResolvers.length).toBe(9);
 
       act(() => {
         result.current.reloadAll();
       });
 
-      expect(fetchResolvers.length).toBe(16);
+      expect(fetchResolvers.length).toBe(18);
 
-      // Finish second batch (items 8 to 15)
+      // Finish second batch (items 9 to 17)
       act(() => {
-        for (let i = 8; i < 16; i++) {
+        for (let i = 9; i < 18; i++) {
           fetchResolvers[i]?.();
         }
       });
@@ -350,13 +373,13 @@ describe("useResumeData hook orchestration", () => {
 
       // Finish first batch later (simulating delayed arrival)
       await act(async () => {
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 9; i++) {
           fetchResolvers[i]?.();
         }
         await new Promise((resolve) => setTimeout(resolve, 10));
       });
 
-      expect(result.current.profile?.name).toBe("Name-Attempt-9");
+      expect(result.current.profile?.name).toBe("Name-Attempt-10");
     });
 
     it("reports an error without a fallback when an endpoint returns null data", async () => {
@@ -394,6 +417,27 @@ describe("useResumeData hook orchestration", () => {
       );
 
       expect(result.current.isLoading).toBe(true);
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      expect(result.current.hasError).toBe(true);
+      expect(result.current.profile).toBeUndefined();
+      expect(result.current.error).toBeDefined();
+    });
+
+    it("rejects a non-string experience summary as an incomplete profile", async () => {
+      const mockFetch = createMockFetch({
+        "/experiences/summary": { summary: "not a string" },
+      });
+
+      const { result } = renderHook(() =>
+        useResumeData({
+          fetchFn: mockFetch as unknown as typeof fetch,
+          maxRetries: 0,
+        }),
+      );
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false);

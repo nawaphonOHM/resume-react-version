@@ -9,6 +9,7 @@ import { locationOnIcon, resizeIcon } from "../common/material-icons";
 
 export interface ExperienceSectionProps {
   experience: readonly ResumeExperience[];
+  experienceSummary: string;
 }
 
 interface CompanyIdentityProps {
@@ -166,7 +167,10 @@ function ExperienceCard({ job }: { job: ResumeExperience }) {
   );
 }
 
-export function ExperienceSection({ experience }: ExperienceSectionProps) {
+export function ExperienceSection({
+  experience,
+  experienceSummary,
+}: ExperienceSectionProps) {
   return (
     <section
       id="experience"
@@ -181,10 +185,7 @@ export function ExperienceSection({ experience }: ExperienceSectionProps) {
             Experience timeline
           </h2>
         </div>
-        <p className="section-lead">
-          Five roles spanning full-stack delivery, banking systems, data
-          platforms, integrations, and backend services.
-        </p>
+        <p className="section-lead">{experienceSummary}</p>
       </div>
 
       <ol className="timeline mt-12">

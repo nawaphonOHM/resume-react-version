@@ -10,10 +10,8 @@ import {
   type RefObject,
 } from "react";
 import LoaderInline from "@jetbrains/ring-ui-built/components/loader-inline/loader-inline";
-import type { ResumeSectionId } from "../../resume-data";
-
 export interface DeferredPlaceholder {
-  id: ResumeSectionId;
+  id: string;
   kicker: string;
   loadingTitle: string;
   loadingText: string;

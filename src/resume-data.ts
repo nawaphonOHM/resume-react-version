@@ -1,5 +1,20 @@
-export type ResumeSectionId =
-  "about" | "experience" | "education" | "skills" | "profile";
+export type ResumeSectionId = "about" | "experience" | "education";
+
+export interface ResumeSummary {
+  title: string;
+  detail: string;
+  order_number: number;
+}
+
+export interface ResumeSkill {
+  name: string;
+  iconSrc: string;
+}
+
+export interface ResumeSkillRecord {
+  name: string;
+  url: string;
+}
 
 export interface ImageAsset {
   src: string;
@@ -60,11 +75,12 @@ export const PUBLIC_PHONE_LABEL = "Available on request";
 export interface ResumeProfile {
   name: string;
   title: string;
-  summary: string[];
+  summary: ResumeSummary[];
   details: ResumeDetails;
   links: ResumeLink[];
-  skills: string[];
+  skills: ResumeSkill[];
   experience: ResumeExperience[];
+  experienceSummary: string;
   education: ResumeEducation;
 }
 
@@ -72,6 +88,4 @@ export const resumeSections: Array<{ id: ResumeSectionId; label: string }> = [
   { id: "about", label: "About" },
   { id: "experience", label: "Experience" },
   { id: "education", label: "Education" },
-  { id: "skills", label: "Skills" },
-  { id: "profile", label: "Profile" },
 ];

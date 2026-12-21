@@ -3,6 +3,7 @@ import {
   enhanceTechnologyIcon,
   SURFACE_BACKGROUNDS,
   type TechnologyIconPresentation,
+  type TechnologyIconTone,
 } from "./technology-icon-contrast";
 import { isSafeTracedSvg } from "./traced-svg-validation";
 
@@ -30,6 +31,7 @@ export interface OnlineLinkArtworkResult {
   presentation: TechnologyIconPresentation;
   svgSrc?: string;
   enhancedSurface?: `#${string}`;
+  enhancementFailed?: boolean;
 }
 
 interface OnlineLinkArtworkDependencies {
@@ -173,23 +175,36 @@ export function createOnlineLinkArtworkEnhancer({
 
   return function enhanceOnlineLinkArtwork(
     logo: ImageAsset,
+    tone?: TechnologyIconTone,
   ): Promise<OnlineLinkArtworkResult> {
-    const key = JSON.stringify([logo.src, logo.width, logo.height]);
+    const key = JSON.stringify([
+      logo.src,
+      logo.width,
+      logo.height,
+      tone ?? null,
+    ]);
     const cached = results.get(key);
     if (cached) return cached;
 
     const fallback: TechnologyIconPresentation = {
       src: logo.src,
-      background: SURFACE_BACKGROUNDS.light,
+      background: SURFACE_BACKGROUNDS[tone ?? "light"],
     };
     const pending = Promise.resolve()
-      .then(() => enhanceLogo(logo.src, logo.width, logo.height))
+      .then(() =>
+        enhanceLogo({
+          src: logo.src,
+          width: logo.width,
+          height: logo.height,
+          tone,
+        }),
+      )
       .then((presentation) =>
         presentation.src === logo.src
-          ? { presentation }
+          ? { presentation, enhancementFailed: true }
           : tracePresentation(presentation).catch(() => ({ presentation })),
       )
-      .catch(() => ({ presentation: fallback }));
+      .catch(() => ({ presentation: fallback, enhancementFailed: true }));
 
     results.set(key, pending);
     return pending;

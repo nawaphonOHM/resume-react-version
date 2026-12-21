@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Button from "@jetbrains/ring-ui-built/components/button/button";
-import { ControlsHeight } from "@jetbrains/ring-ui-built/components/global/controls-height";
 import { useBangkokClock } from "../../hooks/use-bangkok-clock";
+import { useHeroCarousel } from "../../hooks/use-hero-carousel";
+import type { HeroCarouselTrackSlide } from "../../hooks/use-hero-carousel";
+import type { CardShineSide } from "../../hooks/use-card-shine";
 import { type ResumeProfile } from "../../resume-data";
 import {
   calculateHeroCodePosition,
@@ -9,13 +10,11 @@ import {
   getHeroCodeAngularFrequency,
   getStatusColor,
   pickHeroClockTransition,
-  type HeroClockTransition,
 } from "../../status";
-import {
-  arrowDownwardIcon,
-  mailIcon,
-  resizeIcon,
-} from "../common/material-icons";
+import { HeroIntroSlide } from "./hero/HeroIntroSlide";
+import { HeroCarouselControls } from "./hero/HeroCarouselControls";
+import { HeroControlsDock } from "./hero/HeroControlsDock";
+import { HeroSummaryCard } from "./hero/HeroSummaryCard";
 
 export interface HeroSectionProps {
   profile: ResumeProfile;
@@ -27,12 +26,6 @@ interface HeroMotion {
 }
 
 type HeroMotionProperties = Record<`--${string}`, string>;
-
-const HERO_INTRODUCTION =
-  "Building reliable APIs, data integrations, event-driven workflows, and responsive interfaces for financial and business systems.";
-const ACTION_ICON_SIZE = 18;
-const getInTouchIcon = resizeIcon(mailIcon, ACTION_ICON_SIZE);
-const viewExperienceIcon = resizeIcon(arrowDownwardIcon, ACTION_ICON_SIZE);
 
 function createHeroMotion(): HeroMotion {
   const now = new Date();
@@ -102,47 +95,99 @@ function useHeroMotion() {
   return { sectionRef, initialProperties };
 }
 
-function clockClassName(
-  transition: HeroClockTransition,
-  isTickAlternate: boolean,
-): string {
-  const tick = isTickAlternate ? "a" : "b";
-  return `hero-clock hero-clock--${transition} hero-clock-tick-${tick}`;
+interface HeroCarouselSlideProps {
+  profile: ResumeProfile;
+  trackSlide: HeroCarouselTrackSlide;
+  trackIndex: number;
+  activeIndex: number;
+  bangkokTime: string;
+  clockTransition: ReturnType<typeof pickHeroClockTransition>;
+  isTickAlternate: boolean;
+  shineSide: CardShineSide | null;
 }
 
-function HeroActions({ email }: { email: string }) {
-  return (
-    <div className="hero-actions flex flex-wrap gap-3">
-      <Button
-        primary
-        inline={false}
-        height={ControlsHeight.L}
-        href={`mailto:${email}`}
-        icon={getInTouchIcon}
-      >
-        Get in touch
-      </Button>
-      <Button
-        transparent
-        inline={false}
-        height={ControlsHeight.L}
-        href="#experience"
-        icon={viewExperienceIcon}
-      >
-        View experience
-      </Button>
-    </div>
-  );
+function getSlideAccessibleLabel(slide: number, summaryCount: number): string {
+  const slideCount = summaryCount + 1;
+  const position = `slide ${String(slide + 1)} of ${String(slideCount)}`;
+  return slide === 0
+    ? `Introduction, ${position}`
+    : `Summary ${String(slide)} of ${String(summaryCount)}, ${position}`;
 }
 
-function HeroVisual() {
+function getSlideTabLabelId(
+  trackSlide: HeroCarouselTrackSlide,
+  summaryCount: number,
+): string | undefined {
+  if (trackSlide.isClone || summaryCount === 0) return undefined;
+  return `hero-carousel-tab-${String(trackSlide.slide)}`;
+}
+
+interface SlideAttributeOptions {
+  trackSlide: HeroCarouselTrackSlide;
+  trackIndex: number;
+  activeIndex: number;
+  summaryCount: number;
+}
+
+function getSlideAttributes({
+  trackSlide,
+  trackIndex,
+  activeIndex,
+  summaryCount,
+}: SlideAttributeOptions) {
+  const isActive = !trackSlide.isClone && trackSlide.slide === activeIndex;
+  return {
+    id: trackSlide.isClone
+      ? undefined
+      : `hero-slide-${String(trackSlide.slide)}`,
+    role: trackSlide.isClone ? "group" : "tabpanel",
+    "aria-label": getSlideAccessibleLabel(trackSlide.slide, summaryCount),
+    "aria-labelledby": getSlideTabLabelId(trackSlide, summaryCount),
+    "aria-hidden": !isActive,
+    inert: isActive ? undefined : "true",
+    "data-clone": String(trackSlide.isClone),
+    "data-track-index": String(trackIndex),
+  };
+}
+
+function HeroCarouselSlide({
+  profile,
+  trackSlide,
+  trackIndex,
+  activeIndex,
+  bangkokTime,
+  clockTransition,
+  isTickAlternate,
+  shineSide,
+}: HeroCarouselSlideProps) {
+  const isIntroduction = trackSlide.slide === 0;
+  const slideAttributes = getSlideAttributes({
+    trackSlide,
+    trackIndex,
+    activeIndex,
+    summaryCount: profile.summary.length,
+  });
   return (
-    <div className="hero-visual" aria-hidden="true">
-      <div className="hero-orbit hero-orbit-outer" />
-      <div className="hero-orbit hero-orbit-inner" />
-      <div className="hero-monogram">NI</div>
-      <span className="hero-code hero-code-left font-mono">&lt;/&gt;</span>
-      <span className="hero-code hero-code-right font-mono">{"{ }"}</span>
+    <div
+      {...slideAttributes}
+      className={`hero-slide ${isIntroduction ? "hero-slide--intro" : "hero-slide--summary"}`}
+      aria-roledescription="slide"
+    >
+      {isIntroduction ? (
+        <HeroIntroSlide
+          profile={profile}
+          bangkokTime={bangkokTime}
+          clockTransition={clockTransition}
+          isTickAlternate={isTickAlternate}
+          isClone={trackSlide.isClone}
+          shineSide={shineSide}
+        />
+      ) : (
+        <HeroSummaryCard
+          summary={profile.summary[trackSlide.slide - 1]}
+          shineSide={shineSide}
+        />
+      )}
     </div>
   );
 }
@@ -152,44 +197,71 @@ export function HeroSection({ profile }: HeroSectionProps) {
     useBangkokClock();
   const [clockTransition] = useState(pickHeroClockTransition);
   const { sectionRef, initialProperties } = useHeroMotion();
+  const {
+    trackSlides,
+    activeIndex,
+    trackPosition,
+    isSnapping,
+    isRunning,
+    isPlaying,
+    progress,
+    select,
+    setPlaying,
+    peekShineSide,
+    handlers,
+    onTrackTransitionEnd,
+  } = useHeroCarousel(profile.summary.length + 1);
   const style = {
     ...initialProperties,
     "--status-dot-color": getStatusColor(availabilityStatus),
   } as CSSProperties;
+  const trackStyle = {
+    "--hero-track-offset": `${String(-trackPosition * 100)}%`,
+  } as CSSProperties;
 
   return (
     <section
+      id="about"
       ref={sectionRef}
       className="hero-section"
-      aria-labelledby="hero-title"
+      aria-label={`${profile.name} professional highlights`}
+      aria-roledescription="carousel"
       style={style}
+      {...handlers}
     >
-      <div className="hero-copy">
-        <p className="hero-kicker">
-          <span className="status-dot" aria-hidden="true" />
-          <span className="hero-kicker-copy">
-            {`${profile.title} · ${profile.details.location}`}
-          </span>
-        </p>
-        <p className="hero-kicker">
-          <span className="hero-kicker-copy">
-            UTC+7 ·{" "}
-            <time className={clockClassName(clockTransition, isTickAlternate)}>
-              {bangkokTime}
-            </time>
-          </span>
-        </p>
-
-        <h1 id="hero-title" className="hero-title">
-          {profile.name}
-        </h1>
-        <p className="hero-role">{profile.title}</p>
-        <p className="hero-introduction">{HERO_INTRODUCTION}</p>
-
-        <HeroActions email={profile.details.email} />
+      <div className="hero-carousel-viewport">
+        <div
+          className={`hero-carousel-track${isSnapping ? " is-snapping" : ""}`}
+          style={trackStyle}
+          aria-live={isRunning ? "off" : "polite"}
+          aria-atomic="false"
+          onTransitionEnd={onTrackTransitionEnd}
+        >
+          {trackSlides.map((trackSlide, trackIndex) => (
+            <HeroCarouselSlide
+              key={trackSlide.key}
+              profile={profile}
+              trackSlide={trackSlide}
+              trackIndex={trackIndex}
+              activeIndex={activeIndex}
+              bangkokTime={bangkokTime}
+              clockTransition={clockTransition}
+              isTickAlternate={isTickAlternate}
+              shineSide={peekShineSide(trackIndex)}
+            />
+          ))}
+        </div>
       </div>
-
-      <HeroVisual />
+      <HeroControlsDock>
+        <HeroCarouselControls
+          summaryCount={profile.summary.length}
+          activeIndex={activeIndex}
+          progress={progress}
+          isPlaying={isPlaying}
+          onSelect={select}
+          onPlayingChange={setPlaying}
+        />
+      </HeroControlsDock>
     </section>
   );
 }

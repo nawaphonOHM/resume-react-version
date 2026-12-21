@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   fetchResumeDetails,
   fetchResumeEducations,
+  fetchResumeExperienceSummary,
   fetchResumeExperiences,
   fetchResumeLinks,
   fetchResumeNames,
@@ -17,7 +18,10 @@ import {
   type ResumeExperience,
   type ResumeLink,
   type ResumeProfile,
+  type ResumeSkillRecord,
+  type ResumeSummary,
 } from "../resume-data";
+import { resolveAssetUrl } from "../data/asset-urls";
 import { normalizeProjectLogo } from "../data/project-logos";
 
 export interface UseResumeDataOptions extends ResumeApiOptions {
@@ -69,7 +73,7 @@ export function resumeDataReducer(
     case "PROGRESS":
       return {
         ...state,
-        progress: (action.count / 8) * 100,
+        progress: (action.count / 9) * 100,
       };
     case "SUCCESS":
       return {
@@ -121,30 +125,44 @@ export async function fetchResourceItem<T>(
   }
 }
 
+function hasValidProfileContent(results: readonly unknown[]): boolean {
+  const [
+    name,
+    title,
+    summaries,
+    ,
+    links,
+    skills,
+    experience,
+    experienceSummary,
+  ] = results;
+  return (
+    typeof name === "string" &&
+    typeof title === "string" &&
+    Array.isArray(summaries) &&
+    Array.isArray(links) &&
+    Array.isArray(skills) &&
+    Array.isArray(experience) &&
+    typeof experienceSummary === "string"
+  );
+}
+
 function hasValidProfileSlices(
   results: readonly unknown[],
 ): results is [
   string,
   string,
-  readonly string[],
+  readonly ResumeSummary[],
   ResumeDetails,
   readonly ResumeLink[],
-  readonly string[],
+  readonly ResumeSkillRecord[],
   readonly ResumeExperience[],
+  string,
   ResumeEducation,
 ] {
-  const isComplete = results.every(
-    (item) => item !== undefined && item !== null,
-  );
-  if (!isComplete) {
-    return false;
-  }
-  const [, , summary, , links, skills, experience] = results;
   return (
-    Array.isArray(summary) &&
-    Array.isArray(links) &&
-    Array.isArray(skills) &&
-    Array.isArray(experience)
+    results.every((item) => item !== undefined && item !== null) &&
+    hasValidProfileContent(results)
   );
 }
 
@@ -152,11 +170,12 @@ export function buildAggregatedProfile(
   results: [
     string | undefined,
     string | undefined,
-    readonly string[] | undefined,
+    readonly ResumeSummary[] | undefined,
     ResumeDetails | undefined,
     readonly ResumeLink[] | undefined,
-    readonly string[] | undefined,
+    readonly ResumeSkillRecord[] | undefined,
     readonly ResumeExperience[] | undefined,
+    string | undefined,
     ResumeEducation | undefined,
   ],
 ): ResumeProfile | undefined {
@@ -164,17 +183,30 @@ export function buildAggregatedProfile(
     return undefined;
   }
 
-  const [name, title, summary, details, links, skills, experience, education] =
-    results;
+  const [
+    name,
+    title,
+    summaries,
+    details,
+    links,
+    skillRecords,
+    experience,
+    experienceSummary,
+    education,
+  ] = results;
 
   return {
     name,
     title,
-    summary: [...summary],
+    summary: [...summaries].sort((a, b) => a.order_number - b.order_number),
     details: { ...details, phoneLabel: PUBLIC_PHONE_LABEL },
     links: links.map(normalizeResumeLink),
-    skills: [...skills],
+    skills: skillRecords.map(({ name: skillName, url }) => ({
+      name: skillName,
+      iconSrc: resolveAssetUrl(url),
+    })),
     experience: experience.map(normalizeResumeExperience),
+    experienceSummary,
     education: normalizeResumeEducation(education),
   };
 }
@@ -233,6 +265,7 @@ export async function fetchAllResources(
     fetchResourceItem(() => fetchResumeLinks(requestOptions), ctx),
     fetchResourceItem(() => fetchResumeSkills(requestOptions), ctx),
     fetchResourceItem(() => fetchResumeExperiences(requestOptions), ctx),
+    fetchResourceItem(() => fetchResumeExperienceSummary(requestOptions), ctx),
     fetchResourceItem(() => fetchResumeEducations(requestOptions), ctx),
   ]);
 

@@ -4,10 +4,30 @@ export const resumeProfile: ResumeProfile = {
   name: "Nawaphon Isarathanachaikul",
   title: "Backend Software Engineer",
   summary: [
-    "Backend-focused software engineer with experience across banking, fintech, food-tech, and tax platforms, backed by a full-stack development foundation.",
-    "Design and deliver APIs, CRUD services, database integrations, event-driven processing, and caching with Spring Boot, Go, Node.js, Kafka, Redis, Caffeine, and relational databases.",
-    "Build responsive Angular and React interfaces and data-driven features, including regulatory reporting, Excel exports, and secure cross-system integrations.",
-    "Support end-to-end delivery through AI-assisted development, automated pipelines and smoke tests, Elasticsearch and Kubernetes diagnostics, SIT/UAT deployments, documentation, and DevOps coordination.",
+    {
+      title: "Cross-industry engineering",
+      detail:
+        "Backend-focused software engineer with experience across banking, fintech, food-tech, and tax platforms, backed by a full-stack development foundation.",
+      order_number: 1,
+    },
+    {
+      title: "Reliable backend systems",
+      detail:
+        "Design and deliver APIs, CRUD services, database integrations, event-driven processing, and caching with Spring Boot, Go, Node.js, Kafka, Redis, Caffeine, and relational databases.",
+      order_number: 2,
+    },
+    {
+      title: "Full-stack delivery",
+      detail:
+        "Build responsive Angular and React interfaces and data-driven features, including regulatory reporting, Excel exports, and secure cross-system integrations.",
+      order_number: 3,
+    },
+    {
+      title: "End-to-end ownership",
+      detail:
+        "Support end-to-end delivery through AI-assisted development, automated pipelines and smoke tests, Elasticsearch and Kubernetes diagnostics, SIT/UAT deployments, documentation, and DevOps coordination.",
+      order_number: 4,
+    },
   ],
   details: {
     location: "Bangkok, Thailand",
@@ -32,7 +52,19 @@ export const resumeProfile: ResumeProfile = {
       url: "https://leader-board.ohm-mho.space/",
     },
   ],
-  skills: ["Spring Boot", "RDBMS", "Kafka", "Redis", "Angular", "React"],
+  skills: [
+    {
+      name: "Spring Boot",
+      iconSrc: "https://ohm-mho.space/assets/spring-boot.svg",
+    },
+    { name: "RDBMS", iconSrc: "https://ohm-mho.space/assets/rdbms.svg" },
+    { name: "Kafka", iconSrc: "https://ohm-mho.space/assets/kafka.svg" },
+    { name: "Redis", iconSrc: "https://ohm-mho.space/assets/redis.svg" },
+    { name: "Angular", iconSrc: "https://ohm-mho.space/assets/angular.svg" },
+    { name: "React", iconSrc: "https://ohm-mho.space/assets/react.svg" },
+  ],
+  experienceSummary:
+    "Backend-focused software engineer delivering APIs, data integrations, and reliable systems across multiple industries.",
   experience: [
     {
       role: "Back End Developer",

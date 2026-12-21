@@ -8,13 +8,25 @@ describe("project logo sources", () => {
   it.each([
     ["/company-logos/wisesoft.png", "wisesoft.png"],
     ["https://ohm-mho.space/company-logos/wisesoft.png", "wisesoft.png"],
+    ["/company-logos/custom-brand_v2.svg", "custom-brand_v2.svg"],
+    [
+      "https://ohm-mho.space/company-logos/custom-brand_v2.svg",
+      "custom-brand_v2.svg",
+    ],
     ["/link-logos/github.svg", "github.svg"],
+    ["github.svg", "github.svg"],
   ])("maps %s to the flat asset file %s", (source, fileName) => {
     expect(projectLogoFileNameFromSource(source)).toBe(fileName);
   });
 
   it.each([
     "https://example.com/company-logos/wisesoft.png",
+    "/company-logos/nested/wisesoft.png",
+    "/company-logos/../wisesoft.png",
+    "/company-logos/%2Fetc%2Fpasswd",
+    "/company-logos/custom.svg?size=large",
+    "/company-logos/custom.svg#preview",
+    "..",
     "https://ohm-mho.space/assets/wisesoft.png?variant=large",
     "not a URL",
     undefined,

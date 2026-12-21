@@ -15,6 +15,17 @@ const PROJECT_LOGO_FILES_BY_PATH: Readonly<Record<string, string>> = {
     "prince-of-songkla-university.webp",
 };
 
+const SAFE_LOGO_FILE_NAME = /^[a-z\d._-]+$/i;
+
+function safeLogoFileName(fileName: string | undefined): string | undefined {
+  return fileName &&
+    fileName !== "." &&
+    fileName !== ".." &&
+    SAFE_LOGO_FILE_NAME.test(fileName)
+    ? fileName
+    : undefined;
+}
+
 function assetOriginPathname(source: string): string | undefined {
   try {
     const url = new URL(source);
@@ -30,6 +41,16 @@ function assetOriginPathname(source: string): string | undefined {
   }
 }
 
+function fileNameFromAssetPath(pathname: string): string | undefined {
+  const knownFileName = PROJECT_LOGO_FILES_BY_PATH[pathname];
+  if (knownFileName) {
+    return knownFileName;
+  }
+
+  const companyLogoMatch = /^\/company-logos\/([^/]+)$/.exec(pathname);
+  return safeLogoFileName(companyLogoMatch?.[1]);
+}
+
 export function projectLogoFileNameFromSource(
   source: unknown,
 ): string | undefined {
@@ -37,13 +58,15 @@ export function projectLogoFileNameFromSource(
     return undefined;
   }
 
-  const rootRelativeFileName = PROJECT_LOGO_FILES_BY_PATH[source];
-  if (rootRelativeFileName) {
-    return rootRelativeFileName;
+  const knownFileName = PROJECT_LOGO_FILES_BY_PATH[source];
+  if (knownFileName) {
+    return knownFileName;
   }
 
-  const pathname = assetOriginPathname(source);
-  return pathname ? PROJECT_LOGO_FILES_BY_PATH[pathname] : undefined;
+  const pathname = source.startsWith("/")
+    ? source
+    : assetOriginPathname(source);
+  return pathname ? fileNameFromAssetPath(pathname) : safeLogoFileName(source);
 }
 
 export function normalizeProjectLogo<T extends ImageAsset>(logo: T): T {

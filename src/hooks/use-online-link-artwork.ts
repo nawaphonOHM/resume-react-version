@@ -8,12 +8,14 @@ import {
   SURFACE_BACKGROUNDS,
   type TechnologyIconBackground,
 } from "../services/technology-icon-contrast";
+import { useTheme, type Theme } from "./use-theme";
 
 export interface OnlineLinkArtwork {
   original: ImageAsset;
   originalSurface: TechnologyIconBackground;
   enhancedSurface: string;
   svgSrc?: string;
+  enhancementFailed?: boolean;
 }
 
 interface ResolvedArtwork {
@@ -21,10 +23,11 @@ interface ResolvedArtwork {
   result: OnlineLinkArtworkResult;
 }
 
-function getLogoKey(logo?: ImageAsset) {
-  return JSON.stringify(
+function getLogoKey(logo: ImageAsset | undefined, tone: Theme) {
+  return JSON.stringify([
     logo ? [logo.src, logo.width, logo.height, logo.surface] : [],
-  );
+    tone,
+  ]);
 }
 
 function canEnhanceLogo(logo?: ImageAsset): logo is ImageAsset {
@@ -37,35 +40,59 @@ function canEnhanceLogo(logo?: ImageAsset): logo is ImageAsset {
   );
 }
 
-function fallbackResult(logo: ImageAsset): OnlineLinkArtworkResult {
+function fallbackResult(
+  logo: ImageAsset,
+  tone: Theme,
+): OnlineLinkArtworkResult {
   return {
     presentation: {
       src: logo.src,
-      background: SURFACE_BACKGROUNDS[logo.surface],
+      background: SURFACE_BACKGROUNDS[tone],
     },
+    enhancementFailed: true,
   };
 }
 
-function subscribeToArtwork(
-  logo: ImageAsset,
-  key: string,
-  setResolved: (value: ResolvedArtwork) => void,
-) {
+export function enhanceOnlineLinkIcon(
+  src: string,
+  tone: Theme,
+): Promise<OnlineLinkArtworkResult> {
+  const icon: ImageAsset = { src, width: 24, height: 24, surface: tone };
+  return enhanceOnlineLinkLogo(icon, tone);
+}
+
+interface ArtworkSubscription {
+  logo: ImageAsset;
+  key: string;
+  tone: Theme;
+  setResolved: (value: ResolvedArtwork) => void;
+}
+
+function subscribeToArtwork({
+  logo,
+  key,
+  tone,
+  setResolved,
+}: ArtworkSubscription) {
   let active = true;
   const update = (result: OnlineLinkArtworkResult) => {
     if (active) setResolved({ key, result });
   };
-  void enhanceOnlineLinkLogo(logo)
+  void enhanceOnlineLinkLogo(logo, tone)
     .then(update)
     .catch(() => {
-      update(fallbackResult(logo));
+      update(fallbackResult(logo, tone));
     });
   return () => {
     active = false;
   };
 }
 
-function useResolvedArtwork(logo: ImageAsset | undefined, key: string) {
+function useResolvedArtwork(
+  logo: ImageAsset | undefined,
+  key: string,
+  tone: Theme,
+) {
   const [resolved, setResolved] = useState<ResolvedArtwork | null>(null);
   const src = logo?.src;
   const width = logo?.width;
@@ -74,8 +101,8 @@ function useResolvedArtwork(logo: ImageAsset | undefined, key: string) {
   useEffect(() => {
     if (!src || !width || !height || !surface) return;
     const currentLogo: ImageAsset = { src, width, height, surface };
-    return subscribeToArtwork(currentLogo, key, setResolved);
-  }, [height, key, src, surface, width]);
+    return subscribeToArtwork({ logo: currentLogo, key, tone, setResolved });
+  }, [height, key, src, surface, tone, width]);
   return resolved?.key === key ? resolved.result : undefined;
 }
 
@@ -83,10 +110,7 @@ function getOriginalSurface(
   logo: ImageAsset,
   result?: OnlineLinkArtworkResult,
 ): TechnologyIconBackground {
-  if (result && result.presentation.src !== logo.src) {
-    return result.presentation.background;
-  }
-  return SURFACE_BACKGROUNDS[logo.surface];
+  return result?.presentation.background ?? SURFACE_BACKGROUNDS[logo.surface];
 }
 
 interface ArtworkFailures {
@@ -147,6 +171,7 @@ function createArtwork(
     original,
     originalSurface,
     enhancedSurface: result.enhancedSurface ?? originalSurface,
+    enhancementFailed: result.enhancementFailed,
   };
   return addEnhancedSvg(artwork, result, failures.enhanced);
 }
@@ -164,8 +189,9 @@ export function useOnlineLinkArtwork(logo?: ImageAsset): {
   onOriginalError: () => void;
   onEnhancedError: () => void;
 } {
-  const key = getLogoKey(logo);
-  const result = useResolvedArtwork(logo, key);
+  const { theme } = useTheme();
+  const key = getLogoKey(logo, theme);
+  const result = useResolvedArtwork(logo, key, theme);
   const [failures, setFailures] = useState<ArtworkFailures | null>(null);
   const currentFailures = getArtworkFailures(failures, key);
   return {

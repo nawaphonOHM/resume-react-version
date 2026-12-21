@@ -61,6 +61,16 @@ function getImage(container: HTMLElement, className: string) {
   return image;
 }
 
+function expectFrameSurfaces(anchor: HTMLElement, expected: OnlineLinkArtwork) {
+  const frame = anchor.querySelector<HTMLElement>(".online-link-icon__frame");
+  expect(frame?.style.getPropertyValue("--online-link-original-surface")).toBe(
+    expected.originalSurface,
+  );
+  expect(frame?.style.getPropertyValue("--online-link-enhanced-surface")).toBe(
+    expected.enhancedSurface,
+  );
+}
+
 function setArtworkHook(options?: {
   artwork?: OnlineLinkArtwork;
   isEnhancing?: boolean;
@@ -115,6 +125,7 @@ describe("OnlineLinkIcon", () => {
     expect(
       getImage(anchor, "online-link-icon__image--enhanced").getAttribute("src"),
     ).toBe(artwork.svgSrc);
+    expectFrameSurfaces(anchor, artwork);
     expect(anchor.getAttribute("aria-busy")).toBeNull();
   });
 

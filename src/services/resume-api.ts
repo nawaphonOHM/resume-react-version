@@ -1,11 +1,14 @@
 import { unwrapApiResponse } from "../types/api-response";
 import { PUBLIC_PHONE_LABEL, type ResumeProfile } from "../resume-data";
+import { resolveAssetUrl } from "../data/asset-urls";
 import {
   isResumeDetails,
   isResumeEducation,
+  isResumeExperienceSummary,
   isResumeExperienceArray,
   isResumeLinkArray,
-  isStringArray,
+  isResumeSkillRecordArray,
+  isResumeSummaryArray,
 } from "./resume-api-validators";
 
 export const DEFAULT_RESUME_API_BASE_URL = "";
@@ -26,11 +29,12 @@ export function getConfiguredResumeApiBaseUrl(): string {
 export const RESUME_API_ENDPOINTS = {
   names: "/api/v1/names",
   titles: "/api/v1/titles",
-  summaries: "/api/v1/summaries",
+  summaries: "/api/v2/summaries",
   details: "/api/v1/details",
   links: "/api/v1/links",
-  skills: "/api/v1/skills",
+  skills: "/api/v2/skills",
   experiences: "/api/v1/experiences",
+  experienceSummary: "/api/v1/experiences/summary",
   educations: "/api/v1/educations",
 } as const;
 
@@ -296,7 +300,7 @@ export const fetchResumeTitles = createResourceFetcher(
 );
 export const fetchResumeSummaries = createResourceFetcher(
   RESUME_API_ENDPOINTS.summaries,
-  isStringArray,
+  isResumeSummaryArray,
   "summaries",
 );
 export const fetchResumeDetails = createResourceFetcher(
@@ -311,13 +315,18 @@ export const fetchResumeLinks = createResourceFetcher(
 );
 export const fetchResumeSkills = createResourceFetcher(
   RESUME_API_ENDPOINTS.skills,
-  isStringArray,
+  isResumeSkillRecordArray,
   "skills",
 );
 export const fetchResumeExperiences = createResourceFetcher(
   RESUME_API_ENDPOINTS.experiences,
   isResumeExperienceArray,
   "experiences",
+);
+export const fetchResumeExperienceSummary = createResourceFetcher(
+  RESUME_API_ENDPOINTS.experienceSummary,
+  isResumeExperienceSummary,
+  "experience summary",
 );
 export const fetchResumeEducations = createResourceFetcher(
   RESUME_API_ENDPOINTS.educations,
@@ -328,26 +337,40 @@ export const fetchResumeEducations = createResourceFetcher(
 export async function fetchAllResumeData(
   options?: ResumeApiOptions,
 ): Promise<ResumeProfile> {
-  const [name, title, summary, details, links, skills, experience, education] =
-    await Promise.all([
-      fetchResumeNames(options),
-      fetchResumeTitles(options),
-      fetchResumeSummaries(options),
-      fetchResumeDetails(options),
-      fetchResumeLinks(options),
-      fetchResumeSkills(options),
-      fetchResumeExperiences(options),
-      fetchResumeEducations(options),
-    ]);
+  const [
+    name,
+    title,
+    summary,
+    details,
+    links,
+    skillRecords,
+    experience,
+    experienceSummary,
+    education,
+  ] = await Promise.all([
+    fetchResumeNames(options),
+    fetchResumeTitles(options),
+    fetchResumeSummaries(options),
+    fetchResumeDetails(options),
+    fetchResumeLinks(options),
+    fetchResumeSkills(options),
+    fetchResumeExperiences(options),
+    fetchResumeExperienceSummary(options),
+    fetchResumeEducations(options),
+  ]);
 
   return {
     name,
     title,
-    summary: [...summary],
+    summary: [...summary].sort((a, b) => a.order_number - b.order_number),
     details: { ...details, phoneLabel: PUBLIC_PHONE_LABEL },
     links: [...links],
-    skills: [...skills],
+    skills: skillRecords.map(({ name: skillName, url }) => ({
+      name: skillName,
+      iconSrc: resolveAssetUrl(url),
+    })),
     experience: [...experience],
+    experienceSummary,
     education,
   };
 }

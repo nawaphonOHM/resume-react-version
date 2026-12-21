@@ -63,7 +63,7 @@ function useEnhancedIcon(
       return;
     }
     let active = true;
-    void enhanceTechnologyIcon(src, width, height)
+    void enhanceTechnologyIcon({ src, width, height })
       .then((result) => {
         if (active && result.src !== src) {
           setEnhanced({ key, ...result });
