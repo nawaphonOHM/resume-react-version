@@ -1,4 +1,7 @@
-import "../../test-fixtures/match-media";
+import {
+  resetMatchMedia,
+  setMediaQueryMatches,
+} from "../../test-fixtures/match-media";
 import {
   cleanup,
   fireEvent,
@@ -6,17 +9,15 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResumeLink } from "../../resume-data";
-import { Header, type HeaderProps } from "./Header";
+import {
+  Header,
+  RESUME_NAVIGATION_DESKTOP_QUERY,
+  type HeaderProps,
+} from "./Header";
 
-const SECTION_LABELS = [
-  "About",
-  "Experience",
-  "Education",
-  "Skills",
-  "Profile",
-];
+const SECTION_LABELS = ["About", "Experience", "Education"];
 
 function createProps(overrides: Partial<HeaderProps> = {}): HeaderProps {
   return {
@@ -82,8 +83,13 @@ function expectOnlineLinkAnchors(nav: HTMLElement, links: ResumeLink[]) {
   );
 }
 
+function setDesktopViewport() {
+  setMediaQueryMatches(RESUME_NAVIGATION_DESKTOP_QUERY, true);
+}
+
 afterEach(() => {
   cleanup();
+  resetMatchMedia();
 });
 
 describe("Header toolbar", () => {
@@ -101,7 +107,8 @@ describe("Header toolbar", () => {
     expect(brand.textContent).toBe("NI");
   });
 
-  it("lists the five sections and marks the active one", () => {
+  it("lists the three résumé sections and marks the active one", () => {
+    setDesktopViewport();
     renderHeader();
 
     const links = within(
@@ -113,14 +120,10 @@ describe("Header toolbar", () => {
       "#about",
       "#experience",
       "#education",
-      "#skills",
-      "#profile",
     ]);
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([
       null,
       "location",
-      null,
-      null,
       null,
     ]);
   });
@@ -184,7 +187,37 @@ describe("Header theme control", () => {
   });
 });
 
+describe("Header responsive navigation", () => {
+  it("renders desktop section links and download button at 48rem and wider", () => {
+    setDesktopViewport();
+    renderHeader();
+
+    expect(
+      screen.getByRole("navigation", { name: "Portfolio sections" }),
+    ).toBeDefined();
+    expect(getButton("Download résumé as PDF")).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: "Open section menu" }),
+    ).toBeNull();
+  });
+
+  it("renders only the mobile menu below 48rem", () => {
+    renderHeader();
+
+    expect(getButton("Open section menu")).toBeDefined();
+    expect(
+      screen.queryByRole("navigation", { name: "Portfolio sections" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Download résumé as PDF" }),
+    ).toBeNull();
+  });
+});
+
 describe("Header download control", () => {
+  beforeEach(() => {
+    setDesktopViewport();
+  });
   it("requests a download from the icon button", () => {
     const { props } = renderHeader();
     const button = getButton("Download résumé as PDF");
@@ -249,8 +282,6 @@ describe("Header mobile menu", () => {
       "#about",
       "#experience",
       "#education",
-      "#skills",
-      "#profile",
     ]);
     expect(
       links.filter((link) => link.getAttribute("aria-current") === "location"),

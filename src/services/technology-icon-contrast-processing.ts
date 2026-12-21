@@ -3,6 +3,7 @@ import type {
   Disposable,
   Mat,
   OpenCv,
+  TechnologyIconTone,
 } from "./technology-icon-contrast";
 
 type Color = readonly [number, number, number];
@@ -248,6 +249,7 @@ interface CandidateInput {
   cv: OpenCv;
   context: CanvasRenderingContext2D;
   source: Uint8ClampedArray;
+  tone?: TechnologyIconTone;
 }
 
 function evaluateCandidate(
@@ -268,12 +270,18 @@ function evaluateCandidate(
     : { pixels: original, score: originalScore };
 }
 
-export function selectBestCandidate(
-  cv: OpenCv,
-  context: CanvasRenderingContext2D,
-  source: Uint8ClampedArray,
-): { pixels: Uint8ClampedArray; surface: "light" | "dark" } {
+export function selectBestCandidate({
+  cv,
+  context,
+  source,
+  tone,
+}: CandidateInput): { pixels: Uint8ClampedArray; surface: "light" | "dark" } {
   const input = { cv, context, source };
+  if (tone) {
+    const background: Color = tone === "light" ? [255, 255, 255] : [13, 27, 45];
+    const candidate = evaluateCandidate(input, background);
+    return { pixels: candidate.pixels, surface: tone };
+  }
   const light = evaluateCandidate(input, [255, 255, 255]);
   const dark = evaluateCandidate(input, [13, 27, 45]);
   return dark.score > light.score

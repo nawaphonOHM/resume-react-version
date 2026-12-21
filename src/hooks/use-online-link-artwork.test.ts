@@ -2,14 +2,22 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageAsset } from "../resume-data";
 import type { OnlineLinkArtworkResult } from "../services/online-link-artwork";
-import { useOnlineLinkArtwork } from "./use-online-link-artwork";
+import {
+  enhanceOnlineLinkIcon,
+  useOnlineLinkArtwork,
+} from "./use-online-link-artwork";
 
-const { enhanceOnlineLinkLogo } = vi.hoisted(() => ({
+const { enhanceOnlineLinkLogo, currentTheme } = vi.hoisted(() => ({
   enhanceOnlineLinkLogo: vi.fn(),
+  currentTheme: { value: "light" },
 }));
 
 vi.mock("../services/online-link-artwork", () => ({
   enhanceOnlineLinkLogo,
+}));
+
+vi.mock("./use-theme", () => ({
+  useTheme: () => ({ theme: currentTheme.value }),
 }));
 
 const firstLogo: ImageAsset = {
@@ -36,12 +44,27 @@ function resultFor(logo: ImageAsset): OnlineLinkArtworkResult {
   };
 }
 
-function deferred<T>() {
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}
+
+function deferred<T>(): Deferred<T> {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
   });
   return { promise, resolve };
+}
+
+async function resolveArtwork(
+  pending: Deferred<OnlineLinkArtworkResult>,
+  value: OnlineLinkArtworkResult,
+) {
+  await act(async () => {
+    pending.resolve(value);
+    await pending.promise;
+  });
 }
 
 async function renderResolvedLogo(logo: ImageAsset) {
@@ -60,6 +83,7 @@ async function renderResolvedLogo(logo: ImageAsset) {
 describe("useOnlineLinkArtwork", () => {
   beforeEach(() => {
     vi.mocked(enhanceOnlineLinkLogo).mockReset();
+    currentTheme.value = "light";
   });
 
   it("returns the artwork when enhancement resolves", async () => {
@@ -76,6 +100,7 @@ describe("useOnlineLinkArtwork", () => {
       enhancedSurface: "#112233",
       svgSrc: "data:image/svg+xml,24",
     });
+    expect(enhanceOnlineLinkLogo).toHaveBeenCalledWith(firstLogo, "light");
   });
 
   it("ignores a stale enhancement after the logo changes", async () => {
@@ -103,6 +128,78 @@ describe("useOnlineLinkArtwork", () => {
     });
     expect(result.current.artwork?.original.src).toBe(
       "data:image/png;base64,32",
+    );
+  });
+
+  it("falls back to the processed original when a traced SVG fails", async () => {
+    const view = await renderResolvedLogo(firstLogo);
+
+    act(() => {
+      view.result.current.onEnhancedError();
+    });
+
+    expect(view.result.current.artwork).toMatchObject({
+      original: { src: "data:image/png;base64,24" },
+    });
+    expect(view.result.current.artwork?.svgSrc).toBeUndefined();
+  });
+
+  it("marks an original-image fallback when contrast enhancement fails", async () => {
+    vi.mocked(enhanceOnlineLinkLogo).mockRejectedValue(
+      new Error("contrast unavailable"),
+    );
+    const { result } = renderHook(() => useOnlineLinkArtwork(firstLogo));
+
+    await waitFor(() => {
+      expect(result.current.isEnhancing).toBe(false);
+    });
+    expect(result.current.artwork).toMatchObject({
+      original: { src: firstLogo.src },
+      enhancementFailed: true,
+    });
+  });
+
+  it("reprocesses for the new theme and ignores the stale tone result", async () => {
+    const [light, dark] = [
+      deferred<OnlineLinkArtworkResult>(),
+      deferred<OnlineLinkArtworkResult>(),
+    ];
+    vi.mocked(enhanceOnlineLinkLogo)
+      .mockReturnValueOnce(light.promise)
+      .mockReturnValueOnce(dark.promise);
+    const { result, rerender } = renderHook(
+      ({ logo }) => useOnlineLinkArtwork(logo),
+      { initialProps: { logo: firstLogo } },
+    );
+
+    currentTheme.value = "dark";
+    rerender({ logo: firstLogo });
+    expect(enhanceOnlineLinkLogo.mock.calls).toEqual([
+      [firstLogo, "light"],
+      [firstLogo, "dark"],
+    ]);
+    await resolveArtwork(light, resultFor(firstLogo));
+    expect(result.current).toMatchObject({
+      isEnhancing: true,
+      artwork: undefined,
+    });
+    await resolveArtwork(dark, resultFor({ ...firstLogo, surface: "dark" }));
+    expect(result.current.artwork?.originalSurface).toBe("#0d1b2d");
+  });
+
+  it("exposes the online artwork pipeline for 24-pixel skill icons", async () => {
+    vi.mocked(enhanceOnlineLinkLogo).mockResolvedValue(resultFor(firstLogo));
+
+    await enhanceOnlineLinkIcon("https://example.test/skill.svg", "dark");
+
+    expect(enhanceOnlineLinkLogo).toHaveBeenCalledWith(
+      {
+        src: "https://example.test/skill.svg",
+        width: 24,
+        height: 24,
+        surface: "dark",
+      },
+      "dark",
     );
   });
 

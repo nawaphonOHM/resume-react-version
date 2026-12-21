@@ -8,7 +8,12 @@ import {
   type FetchProgressContext,
   type ResumeDataState,
 } from "./use-resume-data";
-import type { ResumeEducation, ResumeExperience } from "../resume-data";
+import type {
+  ResumeEducation,
+  ResumeExperience,
+  ResumeSkillRecord,
+  ResumeSummary,
+} from "../resume-data";
 import { resumeProfile as defaultResumeData } from "../test-fixtures/resume-profile";
 
 const mockExperience: ResumeExperience = {
@@ -35,6 +40,14 @@ const mockEducation: ResumeEducation = {
   gpax: "2.55",
   seniorProject: { name: "Project", url: "https://github.com" },
 };
+
+const summaryRecords: ResumeSummary[] = [
+  { title: "Second", detail: "Second summary", order_number: 2 },
+  { title: "First", detail: "First summary", order_number: 1 },
+];
+const skillRecords: ResumeSkillRecord[] = [
+  { name: "Skill A", url: "skill-a.svg" },
+];
 
 describe("resumeDataReducer", () => {
   const initialState: ResumeDataState = {
@@ -67,9 +80,9 @@ describe("resumeDataReducer", () => {
   it("handles PROGRESS action and calculates percentage correctly", () => {
     expect(
       resumeDataReducer(initialState, { type: "PROGRESS", count: 2 }).progress,
-    ).toBe(25);
+    ).toBe((2 / 9) * 100);
     expect(
-      resumeDataReducer(initialState, { type: "PROGRESS", count: 8 }).progress,
+      resumeDataReducer(initialState, { type: "PROGRESS", count: 9 }).progress,
     ).toBe(100);
   });
 
@@ -114,21 +127,32 @@ describe("initialResumeDataState", () => {
 });
 
 describe("buildAggregatedProfile", () => {
-  it("returns full ResumeProfile when all 8 parts are present", () => {
+  it("returns full ResumeProfile when all 9 parts are present and sorts summaries", () => {
     const profile = buildAggregatedProfile([
       "Nawaphon",
       "Software Engineer",
-      ["Summary"],
+      summaryRecords,
       defaultResumeData.details,
       defaultResumeData.links,
-      ["Skill A"],
+      skillRecords,
       [mockExperience],
+      "Experience summary",
       mockEducation,
     ]);
 
     expect(profile).toBeDefined();
     expect(profile?.name).toBe("Nawaphon");
     expect(profile?.title).toBe("Software Engineer");
+    expect(profile?.summary.map(({ order_number }) => order_number)).toEqual([
+      1, 2,
+    ]);
+    expect(profile?.skills).toEqual([
+      {
+        name: "Skill A",
+        iconSrc: "https://ohm-mho.space/assets/skill-a.svg",
+      },
+    ]);
+    expect(profile?.experienceSummary).toBe("Experience summary");
   });
 
   it("normalizes link, company, client, and institution logos to flat assets", () => {
@@ -141,7 +165,7 @@ describe("buildAggregatedProfile", () => {
     const profile = buildAggregatedProfile([
       "Nawaphon",
       "Software Engineer",
-      ["Summary"],
+      summaryRecords,
       defaultResumeData.details,
       [
         {
@@ -150,7 +174,7 @@ describe("buildAggregatedProfile", () => {
           logo: image("/link-logos/github.svg"),
         },
       ],
-      ["Skill A"],
+      skillRecords,
       [
         {
           ...mockExperience,
@@ -161,6 +185,7 @@ describe("buildAggregatedProfile", () => {
           },
         },
       ],
+      "Experience summary",
       {
         ...mockEducation,
         institutionLogo: image(
@@ -183,32 +208,49 @@ describe("buildAggregatedProfile", () => {
     );
   });
 
-  it("returns undefined if any of the 8 parts is undefined", () => {
+  it("returns undefined if any of the 9 parts is undefined", () => {
     const profile = buildAggregatedProfile([
       "Nawaphon",
       undefined,
-      ["Summary"],
+      summaryRecords,
       defaultResumeData.details,
       defaultResumeData.links,
-      ["Skill A"],
+      skillRecords,
       [mockExperience],
+      "Experience summary",
       mockEducation,
     ]);
 
     expect(profile).toBeUndefined();
   });
 
-  it("returns undefined if any of the 8 parts has an invalid shape", () => {
+  it("returns undefined if any of the 9 parts has an invalid shape", () => {
     // summaries is not an array
     expect(
       buildAggregatedProfile([
         "Nawaphon",
         "Engineer",
-        "not-an-array" as unknown as readonly string[],
+        "not-an-array" as unknown as readonly ResumeSummary[],
         defaultResumeData.details,
         defaultResumeData.links,
-        ["Skill A"],
+        skillRecords,
         [mockExperience],
+        "Experience summary",
+        mockEducation,
+      ]),
+    ).toBeUndefined();
+
+    // experience summary must be a string
+    expect(
+      buildAggregatedProfile([
+        "Nawaphon",
+        "Engineer",
+        summaryRecords,
+        defaultResumeData.details,
+        defaultResumeData.links,
+        skillRecords,
+        [mockExperience],
+        { text: "not a string" } as unknown as string,
         mockEducation,
       ]),
     ).toBeUndefined();
@@ -218,11 +260,12 @@ describe("buildAggregatedProfile", () => {
       buildAggregatedProfile([
         "Nawaphon",
         "Engineer",
-        ["Summary"],
+        summaryRecords,
         null as unknown as typeof defaultResumeData.details,
         defaultResumeData.links,
-        ["Skill A"],
+        skillRecords,
         [mockExperience],
+        "Experience summary",
         mockEducation,
       ]),
     ).toBeUndefined();
@@ -232,11 +275,12 @@ describe("buildAggregatedProfile", () => {
       buildAggregatedProfile([
         "Nawaphon",
         "Engineer",
-        ["Summary"],
+        summaryRecords,
         defaultResumeData.details,
         defaultResumeData.links,
-        ["Skill A"],
+        skillRecords,
         [mockExperience],
+        "Experience summary",
         null as unknown as typeof mockEducation,
       ]),
     ).toBeUndefined();
@@ -248,11 +292,12 @@ describe("buildAggregatedProfile privacy", () => {
     const profile = buildAggregatedProfile([
       "Nawaphon",
       "Software Engineer",
-      ["Summary"],
+      summaryRecords,
       { ...defaultResumeData.details, phoneLabel: "+66 81 234 5678" },
       [],
       [],
       [mockExperience],
+      "Experience summary",
       mockEducation,
     ]);
 
@@ -294,14 +339,15 @@ describe("fetchResourceItem & fetchAllResources", () => {
     expect(onError).toHaveBeenCalledWith(testError);
   });
 
-  it("fetchAllResources aggregates all 8 endpoints and tracks progress", async () => {
+  it("fetchAllResources aggregates all 9 endpoints and tracks progress", async () => {
     const mockResponses: Record<string, unknown> = {
       "/names": "ok",
       "/titles": "Title",
-      "/summaries": ["item"],
+      "/summaries": summaryRecords,
       "/details": defaultResumeData.details,
       "/links": defaultResumeData.links,
-      "/skills": ["item"],
+      "/skills": skillRecords,
+      "/experiences/summary": "Experience summary",
       "/experiences": [mockExperience],
       "/educations": mockEducation,
     };
@@ -334,9 +380,10 @@ describe("fetchResourceItem & fetchAllResources", () => {
     const profile = await fetchAllResources({ fetchFn: mockFetch }, ctx);
 
     expect(profile).toBeDefined();
-    expect(progressCalls).toBe(8);
+    expect(progressCalls).toBe(9);
     expect(profile?.name).toBe("ok");
     expect(profile?.experience).toHaveLength(1);
+    expect(profile?.experienceSummary).toBe("Experience summary");
   });
 
   it("fetchAllResources returns undefined when signal is aborted", async () => {

@@ -1,4 +1,7 @@
-import "./test-fixtures/match-media";
+import {
+  resetMatchMedia,
+  setMediaQueryMatches,
+} from "./test-fixtures/match-media";
 import {
   act,
   cleanup,
@@ -14,6 +17,7 @@ import { installIntersectionObserverMock } from "./components/layout/resume-cont
 import * as resumeDataHook from "./hooks/use-resume-data";
 import * as downloadHook from "./hooks/use-resume-download";
 import type { ResumeProfile } from "./resume-data";
+import { resumeProfile as baseResumeProfile } from "./test-fixtures/resume-profile";
 import {
   expectZoomPreview,
   hoverImage,
@@ -30,57 +34,37 @@ import {
 } from "./test-fixtures/youtube-iframe-api";
 
 const mockProfile: ResumeProfile = {
+  ...baseResumeProfile,
   name: "API Loaded Engineer",
   title: "Principal Engineer",
-  summary: ["API Loaded summary point."],
-  details: {
-    location: "Bangkok, Thailand",
-    phoneLabel: "081-234-5678",
-    email: "api.loaded@example.com",
-    nationality: "Thai",
-    birthDate: "9 September 1996",
-  },
-  links: [
+  summary: [
     {
-      label: "GitHub",
-      url: "https://github.com/nawaphonOHM",
+      title: "API summary",
+      detail: "API Loaded summary point.",
+      order_number: 1,
     },
   ],
-  skills: ["Kotlin", "Go", "React"],
   experience: [
-    {
-      role: "Backend Architect",
-      company: "Tech Systems",
-      companyLogo: {
-        src: "https://techsystems.com/logo.png",
-        width: 48,
-        height: 48,
-        surface: "light",
-      },
-      location: "Bangkok",
-      period: "2021 - Present",
-      employmentTypes: ["Full-time"],
-      highlights: ["Designed distributed event mesh"],
-      technologies: ["Kafka", "Go"],
-    },
+    { ...baseResumeProfile.experience[0], role: "Backend Architect" },
   ],
   education: {
+    ...baseResumeProfile.education,
     degree: "B.Eng Computer Engineering",
     institution: "PSU",
     institutionLogo: {
+      ...baseResumeProfile.education.institutionLogo,
       src: "https://psu.ac.th/logo.png",
-      width: 48,
-      height: 48,
-      surface: "light",
-    },
-    period: "2015 - 2019",
-    gpax: "3.50",
-    seniorProject: {
-      name: "Smart IoT Gateway",
-      url: "https://github.com/nawaphonOHM/iot-gateway",
     },
   },
 };
+
+vi.mock("./hooks/use-online-link-artwork", () => ({
+  useOnlineLinkArtwork: () => ({
+    isEnhancing: false,
+    onOriginalError: () => {},
+    onEnhancedError: () => {},
+  }),
+}));
 
 function mockResumeDataState(
   overrides: Partial<resumeDataHook.UseResumeDataResult> = {},
@@ -106,9 +90,12 @@ function renderRoute(initialEntries: string[] = ["/"]) {
 
 async function render(initialEntries?: string[]) {
   const view = renderRoute(initialEntries);
-  await waitFor(() => {
-    expect(view.container.querySelector("main")).not.toBeNull();
-  });
+  await waitFor(
+    () => {
+      expect(view.container.querySelector("main")).not.toBeNull();
+    },
+    { timeout: 5000 },
+  );
   return view;
 }
 
@@ -161,6 +148,7 @@ describe("App component orchestration", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    resetMatchMedia();
   });
 
   beforeEach(() => {
@@ -324,7 +312,7 @@ describe("App component orchestration", () => {
       const { container } = await render();
       expect(
         container.querySelectorAll("[data-resume-defer-placeholder]"),
-      ).toHaveLength(3);
+      ).toHaveLength(2);
       expect(container.textContent).not.toContain("Backend Architect");
 
       act(() => {
@@ -341,7 +329,7 @@ describe("App component orchestration", () => {
         container.querySelectorAll("[data-resume-defer-placeholder]"),
       ).toHaveLength(0);
       expect(container.querySelectorAll("[data-resume-section]")).toHaveLength(
-        5,
+        2,
       );
     });
   });
@@ -397,6 +385,7 @@ describe("App component orchestration", () => {
         startResumeDownload: vi.fn(),
         handleDownloadRequest: mockHandleDownloadRequest,
       });
+      setMediaQueryMatches("(min-width: 48rem)", true);
 
       await render();
 

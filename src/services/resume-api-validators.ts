@@ -6,6 +6,8 @@ import type {
   ResumeExperience,
   ResumeLink,
   ResumeProject,
+  ResumeSkillRecord,
+  ResumeSummary,
 } from "../resume-data";
 
 export function isNonEmptyObject(
@@ -18,6 +20,42 @@ export function isStringArray(value: unknown): value is readonly string[] {
   return (
     Array.isArray(value) && value.every((item) => typeof item === "string")
   );
+}
+
+export function isResumeSummary(value: unknown): value is ResumeSummary {
+  return (
+    isNonEmptyObject(value) &&
+    typeof value.title === "string" &&
+    typeof value.detail === "string" &&
+    typeof value.order_number === "number" &&
+    Number.isFinite(value.order_number)
+  );
+}
+
+export function isResumeSummaryArray(
+  value: unknown,
+): value is readonly ResumeSummary[] {
+  return Array.isArray(value) && value.every(isResumeSummary);
+}
+
+export function isResumeSkillRecord(
+  value: unknown,
+): value is ResumeSkillRecord {
+  return (
+    isNonEmptyObject(value) &&
+    typeof value.name === "string" &&
+    typeof value.url === "string"
+  );
+}
+
+export function isResumeSkillRecordArray(
+  value: unknown,
+): value is readonly ResumeSkillRecord[] {
+  return Array.isArray(value) && value.every(isResumeSkillRecord);
+}
+
+export function isResumeExperienceSummary(value: unknown): value is string {
+  return typeof value === "string";
 }
 
 export function isBrandLogo(value: unknown): value is ImageAsset {

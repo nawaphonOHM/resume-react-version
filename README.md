@@ -6,9 +6,12 @@ A public React single-page résumé built with Ring UI and Tailwind CSS. It is k
 
 Features:
 
-- Sticky toolbar with section links, a scroll-spy, round online-link icons, icon controls with tooltips, and a popover menu on small screens.
+- Sticky toolbar with section links, a scroll-spy, round theme-aware online-link icons, icon controls with tooltips, and a popover menu on small screens.
 - Light and dark themes that follow the system until the reader chooses one, and a light theme on paper.
-- A hero with a live UTC+7 clock, an availability dot, and a favicon that follows the availability status.
+- A hero carousel: an introduction slide with a live UTC+7 clock, an availability dot, core skills and the contact actions, followed by one card per professional summary in an endless filmstrip.
+- Carousel dots with a progress fill, a play/pause control, auto-advance every 9 s that pauses on hover, on focus and under reduced motion, and a floating controls dock.
+- Glass hero cards that shine from a randomly chosen corner when a mouse or pen enters them.
+- A favicon that follows the availability status.
 - Sections that mount when they scroll into view, each with its own loading and error placeholder.
 - Image previews for logos and technology icons that are drawn smaller than their natural size.
 - A hosted PDF download with an availability check, a confirmation step, and progress feedback.
@@ -32,13 +35,17 @@ Use the `localhost` host name rather than `127.0.0.1` when checking the fallback
 
 ## Résumé data API
 
-The résumé is loaded from eight API resources: `/api/v1/names`, `/api/v1/titles`, `/api/v1/summaries`, `/api/v1/details`, `/api/v1/links`, `/api/v1/skills`, `/api/v1/experiences`, and `/api/v1/educations`. Requests are made concurrently with the `X-Api-Type: resume-data` header, validated, and retried for transient failures.
+The résumé is loaded from nine API resources: `/api/v1/names`, `/api/v1/titles`, `/api/v2/summaries`, `/api/v1/details`, `/api/v1/links`, `/api/v2/skills`, `/api/v1/experiences`, `/api/v1/experiences/summary`, and `/api/v1/educations`. Requests are made concurrently with the `X-Api-Type: resume-data` header, validated, and retried for transient failures.
+
+- `/api/v2/summaries` returns `{ title, detail, order_number }` records. They are sorted by `order_number` and shown as hero carousel cards.
+- `/api/v2/skills` returns `{ name, url }` records. A relative `url` is resolved against the asset host; an absolute URL is kept. The skills appear in the hero introduction.
+- `/api/v1/experiences/summary` returns the string shown as the Experience section lead.
 
 All content comes from the API. The bundle contains no embedded profile, so the page shows a progress bar while the data loads and a retryable error panel when the API cannot provide a complete profile.
 
-By default, the API must be available on the same origin as the app. Configure the web server or reverse proxy to forward those existing `/api/v1/...` routes to the résumé API; this repository does not include or create a backend, and `vite.config.ts` defines no development proxy.
+By default, the API must be available on the same origin as the app. Configure the web server or reverse proxy to forward those existing `/api/v1/...` and `/api/v2/...` routes to the résumé API; this repository does not include or create a backend, and `vite.config.ts` defines no development proxy.
 
-To use an API hosted under a different origin or path prefix, set `VITE_RESUME_API_BASE_URL` before starting Vite or building the app. The configured value is prepended to the existing `/api/v1/...` routes, for example:
+To use an API hosted under a different origin or path prefix, set `VITE_RESUME_API_BASE_URL` before starting Vite or building the app. The configured value is prepended to the existing `/api/...` routes, for example:
 
 ```bash
 VITE_RESUME_API_BASE_URL=https://api.example.com npm run dev
@@ -66,7 +73,7 @@ https://ohm-mho.space/assets/<file>
 
 The favicon status is `available`, `limited` or `unavailable`.
 
-The API returns logo paths such as `/company-logos/wisesoft.png`, or the same path on `https://ohm-mho.space`. `src/data/project-logos.ts` rewrites the known paths to the flat asset URL when the profile is assembled. A source it does not know passes through unchanged.
+The API returns logo paths such as `/company-logos/wisesoft.png`, the same path on `https://ohm-mho.space`, or a bare file name such as `github.svg` for link logos. `src/data/project-logos.ts` rewrites them to the flat asset URL when the profile is assembled. Any single-segment `/company-logos/<file>` is accepted when the file name contains only letters, digits, `.`, `_` and `-`; nested paths, encoded separators, `..`, queries and fragments are rejected. A source it does not recognise passes through unchanged.
 
 If a remote asset request fails, there is no local fallback asset. A technology icon that cannot be loaded shows a generic code glyph.
 
@@ -78,9 +85,20 @@ The asset host must allow cross-origin canvas access for processing. Content sec
 
 ### Online link enhancement
 
-Online link logos go through the same OpenCV contrast step. The contrast PNG is then traced to SVG with imagetracerjs, loaded once from `https://cdn.jsdelivr.net/npm/imagetracerjs/+esm`. The traced SVG is accepted only if it passes a strict allowlist in `src/services/traced-svg-validation.ts`: one `svg` root with `path` children, a limited set of attributes, and safe colours, numbers and path data. It is shown as an `<img>` data URL, never injected as markup. The icon background is sampled from the most common opaque corner colour.
+Online link logos and the hero core-skill icons go through the same OpenCV contrast step, restricted to the surface of the active theme (`#ffffff` in light, `#0d1b2d` in dark). A theme change processes the icon again and drops a result that arrives for the previous theme. The contrast PNG is then traced to SVG with imagetracerjs, loaded once from `https://cdn.jsdelivr.net/npm/imagetracerjs/+esm`. The traced SVG is accepted only if it passes a strict allowlist in `src/services/traced-svg-validation.ts`: one `svg` root with `path` children, a limited set of attributes, and safe colours, numbers and path data. It is shown as an `<img>` data URL, never injected as markup. The icon background is sampled from the most common opaque corner colour.
 
-While a logo is processed, the icon shows a decorative ring and is marked `aria-busy`. Every failure falls back to the original logo, which is drawn in grayscale at rest and in colour on hover or focus. A link without a usable logo shows a generic link glyph.
+While a logo is processed, the icon shows a decorative ring and is marked `aria-busy`. Every failure falls back to the original logo, which is drawn in grayscale at rest and in colour on hover or focus. A link without a usable logo shows a generic link glyph. A core-skill icon whose processing fails shows the original image on a white surface.
+
+## Hero carousel
+
+The About section (`#about`, `aria-roledescription="carousel"`) is a filmstrip with the introduction followed by one card per summary. Two clones of the edge slides sit on each side so the track loops: moving from the last summary to the introduction animates forward and then snaps back without a transition.
+
+- `useHeroCarousel` owns the active slide, the track position, the 9 s auto-advance and the 100 ms progress tick. It pauses while the pointer is over the carousel, while focus is inside it, when playback is paused, and whenever the reader prefers reduced motion.
+- Clone and inactive slides carry `aria-hidden` and `inert`. The track is `aria-live="off"` while it runs and `polite` when it is stopped.
+- The dots are Ring UI tabs labelled `Show introduction` and `Show summary k of n`, each linked to its slide panel. The play/pause button is labelled `Pause carousel` or `Play carousel` and reports `aria-pressed`.
+- The controls live in a dock that floats as a frosted pill until its anchor scrolls into view.
+- `useCardShine` picks one of four corners when a mouse or pen enters a hero card. Side cards shine only from their inner edge, and touch input and reduced motion show no shine.
+- With no summaries there are no clones and no controls. On paper the clones and the dock are hidden and every slide prints in order.
 
 ## Theme
 
@@ -104,7 +122,7 @@ Some Material details cannot be reached this way and are accepted differences: t
 
 ## Navigation
 
-The toolbar shows a static `NI` brand mark that links to `#about`, five section links (About, Experience, Education, Skills, Profile), the online links, a theme control and a download control. Below 48 rem the section links and the download action move into a popover menu.
+The toolbar shows a static `NI` brand mark that links to `#about`, three section links (About, Experience, Education), the online links, a theme control and a download control. `useMediaQuery("(min-width: 48rem)")` selects the layout: at 48 rem and wider the header renders `DesktopSectionLinks` and `DesktopDownloadButton`; below it renders only `MobileNavigationMenu`, a popover with the section links and the download action. Both download controls share the icon from `DownloadStatusIcon`.
 
 The online links are 44 px round icons that open in a new tab, each with an `Open {label} in a new tab` tooltip. The strip scrolls sideways without a visible scrollbar when space is short, while the controls stay in place. On paper the toolbar is hidden and an `Online` list prints each label with its URL.
 
@@ -114,7 +132,7 @@ The page has no print button. Use the browser's print command.
 
 ## Deferred sections and printing
 
-The summary, the experience timeline, and the education, skills and profile group are separate chunks. Each mounts when it enters the viewport or when the URL fragment names it. Until then a placeholder keeps the anchor id and reserves a realistic height. A section whose chunk fails to load shows an error message in the same place.
+The hero renders immediately. The experience timeline and the education section are separate chunks. Each mounts when it enters the viewport or when the URL fragment names it. Until then a placeholder keeps the anchor id and reserves a realistic height. A section whose chunk fails to load shows an error message in the same place.
 
 The `beforeprint` event asks every deferred section to mount, and the print style sheet produces an A4 layout: light colours, no toolbar, the experience timeline on a new page, company names instead of logos.
 
@@ -181,9 +199,20 @@ graph TD
         RESUME --> FOOTER["Footer"]
         ZOOM --> STATES["LoadingView / ErrorView"]
         ZOOM --> CONTENT["ResumeContent"]
+        HEADER --> MEDIA["useMediaQuery"]
+        HEADER --> NAV["DesktopSectionLinks / DesktopDownloadButton / MobileNavigationMenu"]
         CONTENT --> HERO["HeroSection"]
+        HERO --> CAROUSEL["useHeroCarousel"]
+        HERO --> INTRO["HeroIntroSlide"]
+        HERO --> CARD["HeroSummaryCard"]
+        HERO --> DOCK["HeroControlsDock"]
+        DOCK --> CONTROLS["HeroCarouselControls"]
+        INTRO --> SKILLS["HeroCoreSkills"]
+        SKILLS --> ARTWORK
+        INTRO --> SHINE["useCardShine"]
+        CARD --> SHINE
         CONTENT --> DEFER["DeferredSection"]
-        DEFER --> SECTIONS["Summary, Experience, Education, Skills, Profile (lazy)"]
+        DEFER --> SECTIONS["Experience, Education (lazy)"]
         SECTIONS --> TECH["TechnologyIcon"]
         SECTIONS --> ZOOMHOOK["useImageZoom"]
         ZOOMHOOK --> ZOOM
@@ -201,6 +230,7 @@ graph TD
         DATA --> LOGOS["project-logos.ts"]
         DOWNLOAD --> PDF["pdf.ts"]
         TECH --> CONTRAST["technology-icon-contrast.ts"]
+        ARTWORK --> CONTRAST
         VIDEO --> YOUTUBE["youtube-iframe-api.ts"]
     end
 
@@ -215,10 +245,10 @@ graph TD
 
 - **Application shell:** `src/main.tsx` mounts the app under `BrowserRouter` and imports the Ring UI and Tailwind style sheets. `index.html` shows a loader before the script runs.
 - **Routes:** `src/App.tsx` routes `/` to `ResumePage` and every other path to `VideoPage`. `RouteLoading` covers the viewport until a page has mounted, then fades out over 300 ms.
-- **Layout:** `src/components/layout/` holds the toolbar, the loading and error views, the deferred-section boundary, the content composition and the footer.
-- **Sections:** `src/components/sections/` holds the hero and the five content sections.
+- **Layout:** `src/components/layout/` holds the toolbar and its `navigation/` parts, the loading and error views, the deferred-section boundary, the content composition and the footer.
+- **Sections:** `src/components/sections/` holds the hero carousel shell, its slides and controls under `hero/`, and the Experience and Education sections.
 - **Common:** `src/components/common/` holds the zoom provider and preview, the technology icon, and the Material glyphs that are passed to Ring UI icon props.
-- **Hooks:** `src/hooks/` isolates the theme, the clock, the scroll-spy, the data loading, the download flow and the image zoom.
+- **Hooks:** `src/hooks/` isolates the theme, the clock, the scroll-spy, the media query, the hero carousel, the card shine, the online-link artwork, the data loading, the download flow and the image zoom.
 - **Data and types:** `src/resume-data.ts` defines the résumé contracts and the section registry. `src/data/` builds asset URLs, normalises logo paths and maps technology names to icons.
 - **Services:** `src/services/` holds the résumé API client and validators, the icon contrast processing and the YouTube IFrame API loader.
 - **Test fixtures:** `src/test-fixtures/` holds a sample profile and the test doubles for `matchMedia`, `ResizeObserver`, image zoom and the YouTube player.
@@ -253,7 +283,7 @@ To understand and maintain the implementation, familiarity with the following co
 ### 5. Accessibility and focus management
 
 - **Landmarks and labels:** every section is labelled by its heading, and icon-only controls carry explicit labels and tooltips.
-- **Reduced motion:** transitions, the section fade, the loader fade and the hero motion stop when the reader prefers reduced motion.
+- **Reduced motion:** transitions, the section fade, the loader fade, the hero motion, carousel auto-play and wrap animation, and the card shine stop when the reader prefers reduced motion.
 - **Focus:** the confirmation dialog manages its own focus, and the fallback page keeps focus on its main landmark while the player loads.
 
 ### 6. Client-side file transfer

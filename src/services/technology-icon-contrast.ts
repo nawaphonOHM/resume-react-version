@@ -7,6 +7,7 @@ const RETRY_DELAY_MS = 1_000;
 const MAX_ATTEMPTS = 4;
 
 export type TechnologyIconBackground = "#ffffff" | "#0d1b2d";
+export type TechnologyIconTone = "light" | "dark";
 
 export interface TechnologyIconPresentation {
   src: string;
@@ -14,7 +15,7 @@ export interface TechnologyIconPresentation {
 }
 
 export const SURFACE_BACKGROUNDS: Record<
-  "light" | "dark",
+  TechnologyIconTone,
   TechnologyIconBackground
 > = {
   light: "#ffffff",
@@ -194,7 +195,15 @@ interface EnhancementRequest {
   src: string;
   width: number;
   height: number;
+  tone?: TechnologyIconTone;
   getRuntime: () => Promise<OpenCv>;
+}
+
+export interface TechnologyIconEnhancementOptions {
+  src: string;
+  width: number;
+  height: number;
+  tone?: TechnologyIconTone;
 }
 
 function createEnhancementCanvas(
@@ -245,13 +254,14 @@ async function enhance({
   src,
   width,
   height,
+  tone,
   getRuntime,
 }: EnhancementRequest): Promise<TechnologyIconPresentation> {
   const cv = await getRuntime();
   const image = await loadImage(src);
   const { canvas, context } = createEnhancementCanvas(image, width, height);
   const source = readSourcePixels(context, width, height);
-  const candidate = selectBestCandidate(cv, context, source);
+  const candidate = selectBestCandidate({ cv, context, source, tone });
   return {
     src: writeCanvasResult(canvas, context, candidate),
     background: SURFACE_BACKGROUNDS[candidate.surface],
@@ -287,25 +297,28 @@ export function createTechnologyIconEnhancer(loader: ModuleLoader) {
     return runtime;
   };
 
-  return function enhanceTechnologyIcon(
-    src: string,
-    width: number,
-    height: number,
-  ): Promise<TechnologyIconPresentation> {
+  return function enhanceTechnologyIcon({
+    src,
+    width,
+    height,
+    tone,
+  }: TechnologyIconEnhancementOptions): Promise<TechnologyIconPresentation> {
     const fallback: TechnologyIconPresentation = {
       src,
-      background: SURFACE_BACKGROUNDS.light,
+      background: SURFACE_BACKGROUNDS[tone ?? "light"],
     };
     if (!hasBrowserEnvironment() || !hasValidDimensions(width, height)) {
       return Promise.resolve(fallback);
     }
-    const key = JSON.stringify([src, width, height]);
+    const key = JSON.stringify([src, width, height, tone ?? null]);
     const cached = results.get(key);
     if (cached) return cached;
-    const pending = enhance({ src, width, height, getRuntime }).catch(() => {
-      results.delete(key);
-      return fallback;
-    });
+    const pending = enhance({ src, width, height, tone, getRuntime }).catch(
+      () => {
+        results.delete(key);
+        return fallback;
+      },
+    );
     results.set(key, pending);
     return pending;
   };

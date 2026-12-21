@@ -7,6 +7,7 @@ import {
   fixture,
   serviceWith,
   type FixtureOptions,
+  type TestTechnologyIconEnhancer,
 } from "./technology-icon-contrast.test-fixtures";
 
 function sourceOf(
@@ -40,9 +41,7 @@ function expectImageLoads(
   );
 }
 
-async function verifyCachedResults(
-  enhance: ReturnType<typeof createTechnologyIconEnhancer>,
-) {
+async function verifyCachedResults(enhance: TestTechnologyIconEnhancer) {
   const first = enhance("icon.svg", 1, 1);
   expect(enhance("icon.svg", 1, 1)).toBe(first);
   await expect(sourceOf(first)).resolves.toBe(
@@ -59,8 +58,8 @@ async function verifyStalledRuntimeRetry(
   enhance: ReturnType<typeof createTechnologyIconEnhancer>,
   loader: ((url: string) => Promise<unknown>) & { mock: { calls: [string][] } },
 ) {
-  const first = enhance("one.svg", 1, 1);
-  const second = enhance("two.svg", 1, 1);
+  const first = enhance({ src: "one.svg", width: 1, height: 1 });
+  const second = enhance({ src: "two.svg", width: 1, height: 1 });
   await vi.advanceTimersByTimeAsync(67_000);
   await expect(first).resolves.toEqual(fallbackFor("one.svg"));
   await expect(second).resolves.toEqual(fallbackFor("two.svg"));
@@ -71,9 +70,9 @@ async function verifyStalledRuntimeRetry(
     "https://cdn.jsdelivr.net/npm/@techstark/opencv-js/+esm?retry=3",
   ]);
   vi.useRealTimers();
-  await expect(sourceOf(enhance("one.svg", 1, 1))).resolves.toContain(
-    "data:image/png",
-  );
+  await expect(
+    sourceOf(enhance({ src: "one.svg", width: 1, height: 1 })),
+  ).resolves.toContain("data:image/png");
   expect(loader).toHaveBeenCalledTimes(5);
 }
 
@@ -147,6 +146,46 @@ describe("enhanceTechnologyIcon", () => {
         src: "data:image/png;base64,processed",
         background: "#0d1b2d",
       });
+    });
+
+    it("restricts candidates and cache entries to the requested tone", async () => {
+      const fake = fixture({
+        pixels: [100, 100, 100, 255],
+        enhanced: [
+          [255, 255, 255],
+          [255, 255, 255],
+          [255, 255, 255],
+          [255, 255, 255],
+        ],
+      });
+      const enhanceTechnologyIcon = createTechnologyIconEnhancer(() =>
+        Promise.resolve({ default: fake.cv }),
+      );
+      const automatic = enhanceTechnologyIcon({
+        src: "tone.svg",
+        width: 1,
+        height: 1,
+      });
+      const light = enhanceTechnologyIcon({
+        src: "tone.svg",
+        width: 1,
+        height: 1,
+        tone: "light",
+      });
+      const dark = enhanceTechnologyIcon({
+        src: "tone.svg",
+        width: 1,
+        height: 1,
+        tone: "dark",
+      });
+
+      expect([light === dark, automatic === light]).toEqual([false, false]);
+      const results = await Promise.all([automatic, light, dark]);
+      expect(results.slice(1).map(({ background }) => background)).toEqual([
+        "#ffffff",
+        "#0d1b2d",
+      ]);
+      expect(fake.grids).toHaveLength(4);
     });
 
     it("weights contrast by source alpha instead of counting faint pixels equally", async () => {
@@ -267,7 +306,7 @@ describe("enhanceTechnologyIcon", () => {
       const enhanceTechnologyIcon = createTechnologyIconEnhancer(loader);
       vi.stubGlobal("window", undefined);
       await expect(
-        enhanceTechnologyIcon("server.svg", 24, 24),
+        enhanceTechnologyIcon({ src: "server.svg", width: 24, height: 24 }),
       ).resolves.toEqual(fallbackFor("server.svg"));
       expect(loader).not.toHaveBeenCalled();
     });
@@ -286,7 +325,11 @@ describe("enhanceTechnologyIcon", () => {
         }),
       );
       const enhanceTechnologyIcon = createTechnologyIconEnhancer(loader);
-      const pending = enhanceTechnologyIcon("initializing.svg", 1, 1);
+      const pending = enhanceTechnologyIcon({
+        src: "initializing.svg",
+        width: 1,
+        height: 1,
+      });
       await completeRuntimeInitialization({
         pending,
         initializing,
@@ -317,7 +360,11 @@ describe("enhanceTechnologyIcon", () => {
       });
       const enhanceTechnologyIcon = createTechnologyIconEnhancer(loader);
       vi.useFakeTimers();
-      const pending = enhanceTechnologyIcon("runtime.svg", 1, 1);
+      const pending = enhanceTechnologyIcon({
+        src: "runtime.svg",
+        width: 1,
+        height: 1,
+      });
       await vi.advanceTimersByTimeAsync(18_000);
       vi.useRealTimers();
       await expect(sourceOf(pending)).resolves.toContain("data:image/png");

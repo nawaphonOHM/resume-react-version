@@ -17,14 +17,34 @@ vi.mock("../../services/technology-icon-contrast", () => ({
   enhanceTechnologyIcon: vi.fn((src: string) =>
     Promise.resolve({ src, background: "#ffffff" }),
   ),
+  SURFACE_BACKGROUNDS: { light: "#ffffff", dark: "#0d1b2d" },
 }));
 
-const SECTION_IDS = ["about", "experience", "education", "skills", "profile"];
+vi.mock("../../hooks/use-online-link-artwork", () => ({
+  useOnlineLinkArtwork: () => ({
+    isEnhancing: false,
+    onOriginalError: () => {},
+    onEnhancedError: () => {},
+  }),
+}));
+
+const SECTION_IDS = ["experience", "education"];
 
 const customProfile: ResumeProfile = {
   name: "Custom Developer",
   title: "Cloud Architect",
-  summary: ["Custom summary bullet point 1", "Custom summary bullet point 2"],
+  summary: [
+    {
+      title: "Summary one",
+      detail: "Custom summary bullet point 1",
+      order_number: 1,
+    },
+    {
+      title: "Summary two",
+      detail: "Custom summary bullet point 2",
+      order_number: 2,
+    },
+  ],
   details: {
     location: "Chiang Mai, Thailand",
     phoneLabel: "089-999-9999",
@@ -44,7 +64,15 @@ const customProfile: ResumeProfile = {
       },
     },
   ],
-  skills: ["Rust", "Distributed Systems", "WebAssembly"],
+  skills: [
+    { name: "Rust", iconSrc: "https://example.com/rust.svg" },
+    {
+      name: "Distributed Systems",
+      iconSrc: "https://example.com/distributed-systems.svg",
+    },
+    { name: "WebAssembly", iconSrc: "https://example.com/webassembly.svg" },
+  ],
+  experienceSummary: "Custom backend engineering experience.",
   experience: [
     {
       role: "Lead Engineer",
@@ -169,17 +197,15 @@ afterEach(() => {
 });
 
 describe("ResumeContent sections", () => {
-  it("renders hero and summary sections with custom profile data", async () => {
+  it("renders the hero, summaries, and core skills from the profile", async () => {
     const { container } = await renderLoadedContent();
+    const hero = section(container, "#about");
 
-    expect(container.textContent).toContain("Custom Developer");
-    expect(container.textContent).toContain("Cloud Architect");
-    expect(section(container, "#about").textContent).toContain(
-      "Custom summary bullet point 1",
-    );
-    expect(section(container, "#about").textContent).toContain(
-      "Custom summary bullet point 2",
-    );
+    expect(hero.textContent).toContain("Custom Developer");
+    expect(hero.textContent).toContain("Cloud Architect");
+    expect(hero.textContent).toContain("Custom summary bullet point 1");
+    expect(hero.textContent).toContain("Custom summary bullet point 2");
+    expect(hero.textContent).toContain("Distributed Systems");
   });
 
   it("renders experience and education sections with custom profile data", async () => {
@@ -191,30 +217,13 @@ describe("ResumeContent sections", () => {
     expect(section(container, "#experience").textContent).toContain(
       "Acme Corp",
     );
+    expect(section(container, "#experience").textContent).toContain(
+      customProfile.experienceSummary,
+    );
     expect(section(container, "#education").textContent).toContain(
       "M.Sc. Computer Science",
     );
     expect(section(container, "#education").textContent).toContain("3.95");
-  });
-
-  it("renders skills and profile sections with custom profile data", async () => {
-    const { container } = await renderLoadedContent();
-
-    expect(section(container, "#skills").textContent).toContain(
-      "Distributed Systems",
-    );
-    expect(section(container, "#profile").textContent).toContain(
-      "custom.dev@example.com",
-    );
-    expect(section(container, "#profile").textContent).toContain(
-      "089-999-9999",
-    );
-    expect(section(container, "#profile").textContent).not.toContain(
-      "Custom Portfolio",
-    );
-    expect(section(container, "#skills").closest("aside")?.ariaLabel).toBe(
-      "Skills and profile details",
-    );
   });
 
   it("previews logos from the images themselves without wrapper buttons", async () => {
@@ -228,11 +237,7 @@ describe("ResumeContent sections", () => {
     hoverImage(institutionLogo);
 
     expectZoomPreview("Tech University", "https://tech.edu/logo.png");
-    expect(section(container, "#education").querySelector("button")).toBeNull();
-    expect(
-      section(container, "#experience").querySelector("button"),
-    ).toBeNull();
-    expect(section(container, "#profile").querySelector("button")).toBeNull();
+    expect(institutionLogo.closest("button")).toBeNull();
   });
 
   it("renders all sections when IntersectionObserver is unavailable", async () => {
@@ -241,23 +246,18 @@ describe("ResumeContent sections", () => {
     const { container } = await renderLoadedContent();
 
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
-    expect(container.querySelectorAll("[data-resume-section]")).toHaveLength(5);
-    expect(container.querySelectorAll(".resume-defer-target")).toHaveLength(3);
+    expect(container.querySelectorAll("[data-resume-section]")).toHaveLength(2);
+    expect(container.querySelectorAll(".resume-defer-target")).toHaveLength(2);
     expectUniqueIds(container);
   });
 });
 
 describe("ResumeContent deferred loading", () => {
-  it("shows a placeholder for every section before it intersects", () => {
+  it("shows placeholders for Experience and Education before they intersect", () => {
     installIntersectionObserverMock();
 
     const { container } = renderContent();
 
-    expectPlaceholder(container, "about", [
-      "Professional summary",
-      "Loading professional summary",
-      "The summary will appear when this section enters the viewport.",
-    ]);
     expectPlaceholder(container, "experience", [
       "Employment",
       "Loading experience timeline",
@@ -266,69 +266,45 @@ describe("ResumeContent deferred loading", () => {
     expectPlaceholder(container, "education", [
       "Academic background",
       "Loading education",
-      "Education details will appear when this group enters the viewport.",
+      "Education details will appear when this section enters the viewport.",
     ]);
-    expectPlaceholder(container, "skills", [
-      "Technical toolkit",
-      "Loading core skills",
-      "Technical skills will appear when this group enters the viewport.",
-    ]);
-    expectPlaceholder(container, "profile", [
-      "Public details",
-      "Loading profile and links",
-      "Public profile details will appear when this group enters the viewport.",
-    ]);
-    expect(
-      container
-        .querySelector("#education")
-        ?.parentElement?.getAttribute("aria-label"),
-    ).toBe("Loading education, skills, and profile sections");
     expect(container.textContent).not.toContain("Lead Engineer");
     expectUniqueIds(container);
   });
 
-  it("mounts only the section that intersects", async () => {
+  it("mounts Experience independently when its placeholder intersects", async () => {
     installIntersectionObserverMock();
     const { container } = renderContent();
-    const summaryWrapper = deferredWrapper(container, "#about");
+    const experienceWrapper = deferredWrapper(container, "#experience");
 
     act(() => {
-      observerFor(summaryWrapper).intersect(summaryWrapper);
+      observerFor(experienceWrapper).intersect(experienceWrapper);
     });
 
-    await expectLoaded(container, ["about"]);
-    expect(summaryWrapper.textContent).toContain(
-      "Custom summary bullet point 1",
-    );
-    expect(isLoading(container, "#experience")).toBe(true);
+    await expectLoaded(container, ["experience"]);
+    expect(experienceWrapper.textContent).toContain("Lead Engineer");
     expect(isLoading(container, "#education")).toBe(true);
     expectUniqueIds(container);
   });
 
-  it("mounts education, skills and profile as one group", async () => {
+  it("mounts Education independently when its placeholder intersects", async () => {
     installIntersectionObserverMock();
     const { container } = renderContent();
-    const groupWrapper = deferredWrapper(container, "#skills");
-    expect(deferredWrapper(container, "#education")).toBe(groupWrapper);
-    expect(deferredWrapper(container, "#profile")).toBe(groupWrapper);
+    const educationWrapper = deferredWrapper(container, "#education");
 
     act(() => {
-      observerFor(groupWrapper).intersect(groupWrapper);
+      observerFor(educationWrapper).intersect(educationWrapper);
     });
 
-    await expectLoaded(container, ["education", "skills", "profile"]);
-    expectTexts(groupWrapper, [
-      "M.Sc. Computer Science",
-      "Distributed Systems",
-      "custom.dev@example.com",
-    ]);
-    expect(isLoading(container, "#about")).toBe(true);
+    await expectLoaded(container, ["education"]);
+    expectTexts(educationWrapper, ["M.Sc. Computer Science", "3.95"]);
+    expect(isLoading(container, "#experience")).toBe(true);
     expectUniqueIds(container);
   });
 
   it("mounts a direct fragment target and scrolls to it", async () => {
     installIntersectionObserverMock();
-    window.history.replaceState(null, "", "/#skills");
+    window.history.replaceState(null, "", "/#education");
     const scrollIntoView = vi.fn();
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
       configurable: true,
@@ -337,13 +313,14 @@ describe("ResumeContent deferred loading", () => {
 
     const { container } = renderContent();
 
-    await expectLoaded(container, ["skills"]);
-    expect(section(container, "#skills").textContent).toContain(
-      "Distributed Systems",
+    await expectLoaded(container, ["education"]);
+    expect(section(container, "#education").textContent).toContain(
+      "M.Sc. Computer Science",
     );
     expect(scrollIntoView).toHaveBeenCalledOnce();
-    expect(scrollIntoView.mock.contexts[0]).toBe(section(container, "#skills"));
-    expect(isLoading(container, "#about")).toBe(true);
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      section(container, "#education"),
+    );
   });
 
   it("mounts the target after a fragment change", async () => {
@@ -359,8 +336,7 @@ describe("ResumeContent deferred loading", () => {
     expect(section(container, "#experience").textContent).toContain(
       "Lead Engineer",
     );
-    expect(isLoading(container, "#about")).toBe(true);
-    expect(isLoading(container, "#skills")).toBe(true);
+    expect(isLoading(container, "#education")).toBe(true);
   });
 
   it("mounts every section when all sections must render", async () => {
@@ -375,7 +351,7 @@ describe("ResumeContent deferred loading", () => {
     expect(view.container.textContent).toContain("M.Sc. Computer Science");
     expect(
       view.container.querySelectorAll("[data-resume-section]"),
-    ).toHaveLength(5);
+    ).toHaveLength(2);
     expectUniqueIds(view.container);
   });
 });

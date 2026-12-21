@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   fetchResumeDetails,
   fetchResumeEducations,
+  fetchResumeExperienceSummary,
   fetchResumeExperiences,
   fetchResumeLinks,
   fetchResumeNames,
@@ -69,6 +70,20 @@ describe("resume-api primitive and array shape validation", () => {
     await expect(
       fetchResumeSummaries({ fetchFn: mockFetchWithData([1, 2, 3]) }),
     ).rejects.toThrow("Invalid summaries response shape");
+    await expect(
+      fetchResumeSummaries({
+        fetchFn: mockFetchWithData([
+          { title: "Title", detail: "Detail", order_number: "1" },
+        ]),
+      }),
+    ).rejects.toThrow("Invalid summaries response shape");
+  });
+
+  it("accepts summary records with numeric order numbers", async () => {
+    const summaries = [{ title: "Title", detail: "Detail", order_number: 1 }];
+    await expect(
+      fetchResumeSummaries({ fetchFn: mockFetchWithData(summaries) }),
+    ).resolves.toEqual(summaries);
   });
 
   it("throws ResumeApiError on invalid details response", async () => {
@@ -89,6 +104,29 @@ describe("resume-api primitive and array shape validation", () => {
     await expect(
       fetchResumeSkills({ fetchFn: mockFetchWithData(["Go", 123]) }),
     ).rejects.toThrow("Invalid skills response shape");
+    await expect(
+      fetchResumeSkills({ fetchFn: mockFetchWithData([{ name: "Go" }]) }),
+    ).rejects.toThrow("Invalid skills response shape");
+  });
+
+  it("accepts skill records with a name and URL", async () => {
+    const skills = [{ name: "Go", url: "go.svg" }];
+    await expect(
+      fetchResumeSkills({ fetchFn: mockFetchWithData(skills) }),
+    ).resolves.toEqual(skills);
+  });
+
+  it("requires the experience summary resource to be a string", async () => {
+    await expect(
+      fetchResumeExperienceSummary({
+        fetchFn: mockFetchWithData("Backend engineering experience."),
+      }),
+    ).resolves.toBe("Backend engineering experience.");
+    await expect(
+      fetchResumeExperienceSummary({
+        fetchFn: mockFetchWithData({ text: "bad" }),
+      }),
+    ).rejects.toThrow("Invalid experience summary response shape");
   });
 });
 

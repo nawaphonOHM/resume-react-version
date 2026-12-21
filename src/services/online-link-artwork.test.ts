@@ -89,16 +89,41 @@ describe("online-link artwork", () => {
     );
   });
 
+  it("passes tones through the enhancer and caches each tone separately", async () => {
+    const setup = createEnhancer();
+    const dark = setup.enhance(logo, "dark");
+    const light = setup.enhance(logo, "light");
+
+    await Promise.all([dark, light]);
+
+    expect(setup.enhanceLogo).toHaveBeenNthCalledWith(1, {
+      src: logo.src,
+      width: logo.width,
+      height: logo.height,
+      tone: "dark",
+    });
+    expect(setup.enhanceLogo).toHaveBeenNthCalledWith(2, {
+      src: logo.src,
+      width: logo.width,
+      height: logo.height,
+      tone: "light",
+    });
+    expect(setup.enhance(logo, "dark")).toBe(dark);
+    expect(setup.enhance(logo, "light")).toBe(light);
+  });
+
   it("skips tracing when contrast returns the original logo", async () => {
     const setup = createEnhancer({ presentation: originalPresentation });
     await expect(setup.enhance(logo)).resolves.toEqual({
       presentation: originalPresentation,
+      enhancementFailed: true,
     });
-    expect(setup.enhanceLogo).toHaveBeenCalledWith(
-      logo.src,
-      logo.width,
-      logo.height,
-    );
+    expect(setup.enhanceLogo).toHaveBeenCalledWith({
+      src: logo.src,
+      width: logo.width,
+      height: logo.height,
+      tone: undefined,
+    });
     expect(setup.loadModule).not.toHaveBeenCalled();
   });
 
@@ -121,6 +146,13 @@ describe("online-link artwork", () => {
     const setup = createEnhancer({ enhanceFailure: true });
     await expect(setup.enhance(logo)).resolves.toEqual({
       presentation: { src: logo.src, background: "#ffffff" },
+      enhancementFailed: true,
+    });
+
+    const darkSetup = createEnhancer({ enhanceFailure: true });
+    await expect(darkSetup.enhance(logo, "dark")).resolves.toEqual({
+      presentation: { src: logo.src, background: "#0d1b2d" },
+      enhancementFailed: true,
     });
   });
 

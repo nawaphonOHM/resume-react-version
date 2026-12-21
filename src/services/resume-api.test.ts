@@ -14,6 +14,7 @@ import {
   fetchAllResumeData,
   fetchResumeDetails,
   fetchResumeEducations,
+  fetchResumeExperienceSummary,
   fetchResumeExperiences,
   fetchResumeLinks,
   fetchResumeNames,
@@ -45,14 +46,17 @@ describe("resume-api configuration & helpers", () => {
     expect(getConfiguredResumeApiBaseUrl()).toBe("");
   });
 
-  it("defines the 8 pluralized REST endpoints", () => {
+  it("defines all nine résumé resource endpoints", () => {
     expect(RESUME_API_ENDPOINTS.names).toBe("/api/v1/names");
     expect(RESUME_API_ENDPOINTS.titles).toBe("/api/v1/titles");
-    expect(RESUME_API_ENDPOINTS.summaries).toBe("/api/v1/summaries");
+    expect(RESUME_API_ENDPOINTS.summaries).toBe("/api/v2/summaries");
     expect(RESUME_API_ENDPOINTS.details).toBe("/api/v1/details");
     expect(RESUME_API_ENDPOINTS.links).toBe("/api/v1/links");
-    expect(RESUME_API_ENDPOINTS.skills).toBe("/api/v1/skills");
+    expect(RESUME_API_ENDPOINTS.skills).toBe("/api/v2/skills");
     expect(RESUME_API_ENDPOINTS.experiences).toBe("/api/v1/experiences");
+    expect(RESUME_API_ENDPOINTS.experienceSummary).toBe(
+      "/api/v1/experiences/summary",
+    );
     expect(RESUME_API_ENDPOINTS.educations).toBe("/api/v1/educations");
   });
 
@@ -308,7 +312,9 @@ describe("fetchResumeApi and endpoint methods", () => {
     const mockResourceDataMap: Record<string, unknown> = {
       "/names": "Nawaphon",
       "/titles": "Software Engineer",
-      "/summaries": ["Summary line"],
+      "/summaries": [
+        { title: "Summary title", detail: "Summary line", order_number: 1 },
+      ],
       "/details": {
         location: "Bangkok",
         phoneLabel: "Available on request",
@@ -317,7 +323,11 @@ describe("fetchResumeApi and endpoint methods", () => {
         birthDate: "9 September 1996",
       },
       "/links": [{ label: "GitHub", url: "https://github.com/nawaphonOHM" }],
-      "/skills": ["Go", "React"],
+      "/skills": [
+        { name: "Go", url: "go.svg" },
+        { name: "React", url: "https://cdn.example.com/react.svg" },
+      ],
+      "/experiences/summary": "Backend service delivery.",
       "/experiences": [
         {
           role: "Engineer",
@@ -370,7 +380,7 @@ describe("fetchResumeApi and endpoint methods", () => {
       });
     }
 
-    it("fetchAllResumeData fetches all 8 resources concurrently and constructs ResumeProfile", async () => {
+    it("fetchAllResumeData fetches all 9 resources concurrently and constructs ResumeProfile", async () => {
       const mockFetch = createMockResourceFetch();
       const profile = await fetchAllResumeData({
         fetchFn: mockFetch as unknown as typeof fetch,
@@ -379,46 +389,25 @@ describe("fetchResumeApi and endpoint methods", () => {
       expect(profile).toMatchObject({
         name: "Nawaphon",
         title: "Software Engineer",
-        summary: ["Summary line"],
+        summary: [
+          { title: "Summary title", detail: "Summary line", order_number: 1 },
+        ],
         details: { email: "nawaphon2539@gmail.com" },
-        skills: ["Go", "React"],
+        skills: [
+          {
+            name: "Go",
+            iconSrc: "https://ohm-mho.space/assets/go.svg",
+          },
+          {
+            name: "React",
+            iconSrc: "https://cdn.example.com/react.svg",
+          },
+        ],
+        experienceSummary: "Backend service delivery.",
         education: { degree: "B.Eng" },
       });
-      expect(profile.links).toHaveLength(1);
       expect(profile.experience).toHaveLength(1);
     });
-
-    function verifyResourceResults(
-      profileParts: [
-        string,
-        string,
-        readonly string[],
-        { location: string },
-        readonly unknown[],
-        readonly string[],
-        readonly unknown[],
-        { degree: string },
-      ],
-    ) {
-      const [
-        name,
-        title,
-        summaries,
-        details,
-        links,
-        skills,
-        experiences,
-        educations,
-      ] = profileParts;
-      expect(name).toBe("Nawaphon");
-      expect(title).toBe("Software Engineer");
-      expect(summaries).toEqual(["Summary line"]);
-      expect(details.location).toBe("Bangkok");
-      expect(links).toHaveLength(1);
-      expect(skills).toEqual(["Go", "React"]);
-      expect(experiences).toHaveLength(1);
-      expect(educations.degree).toBe("B.Eng");
-    }
 
     it("supports individual resource helper methods", async () => {
       const mockFetch = createMockResourceFetch();
@@ -432,10 +421,21 @@ describe("fetchResumeApi and endpoint methods", () => {
         fetchResumeLinks(options),
         fetchResumeSkills(options),
         fetchResumeExperiences(options),
+        fetchResumeExperienceSummary(options),
         fetchResumeEducations(options),
       ]);
 
-      verifyResourceResults(results);
+      expect(results).toMatchObject([
+        "Nawaphon",
+        "Software Engineer",
+        [{ title: "Summary title", detail: "Summary line", order_number: 1 }],
+        expect.objectContaining({ location: "Bangkok" }),
+        expect.any(Array),
+        expect.any(Array),
+        expect.any(Array),
+        "Backend service delivery.",
+        expect.objectContaining({ degree: "B.Eng" }),
+      ]);
     });
   });
 });

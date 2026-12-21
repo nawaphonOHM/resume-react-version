@@ -11,3 +11,11 @@ export const assetUrls = {
     return `${IMAGE_ASSET_ORIGIN}/assets/favicon.svg?${query}`;
   },
 };
+
+export function resolveAssetUrl(source: string): string {
+  try {
+    return new URL(source).href;
+  } catch {
+    return new URL(source, `${IMAGE_ASSET_ORIGIN}/assets/`).href;
+  }
+}

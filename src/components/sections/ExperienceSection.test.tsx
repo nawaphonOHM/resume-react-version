@@ -21,12 +21,17 @@ vi.mock("../../services/technology-icon-contrast", () => ({
 
 function ExperienceSection({
   experience = resumeData.experience,
+  experienceSummary = resumeData.experienceSummary,
 }: {
   experience?: readonly ResumeExperience[];
+  experienceSummary?: string;
 }) {
   return (
     <ImageZoomProvider>
-      <BaseExperienceSection experience={experience} />
+      <BaseExperienceSection
+        experience={experience}
+        experienceSummary={experienceSummary}
+      />
     </ImageZoomProvider>
   );
 }
@@ -160,7 +165,7 @@ describe("ExperienceSection", () => {
         "Employment",
       );
       expect(container.querySelector(".section-lead")?.textContent).toBe(
-        "Five roles spanning full-stack delivery, banking systems, data platforms, integrations, and backend services.",
+        resumeData.experienceSummary,
       );
     });
   });

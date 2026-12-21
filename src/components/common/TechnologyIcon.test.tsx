@@ -111,7 +111,7 @@ async function renderEnhancedIcon(background: "#ffffff" | "#0d1b2d") {
 
 beforeEach(() => {
   vi.mocked(enhanceTechnologyIcon).mockReset();
-  vi.mocked(enhanceTechnologyIcon).mockImplementation((src) =>
+  vi.mocked(enhanceTechnologyIcon).mockImplementation(({ src }) =>
     Promise.resolve({ src, background: "#ffffff" }),
   );
 });
@@ -222,11 +222,11 @@ describe("TechnologyIcon contrast processing", () => {
     expectIconSource(container, ENHANCED_SRC);
     expectFrameBackground(container, "#0d1b2d");
     expectLoading(container, true);
-    expect(enhanceTechnologyIcon).toHaveBeenCalledWith(
-      mockLightIcon.src,
-      24,
-      24,
-    );
+    expect(enhanceTechnologyIcon).toHaveBeenCalledWith({
+      src: mockLightIcon.src,
+      width: 24,
+      height: 24,
+    });
   });
 
   it("keeps the original presentation when processing changes nothing", async () => {

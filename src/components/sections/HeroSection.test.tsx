@@ -2,12 +2,22 @@ import {
   resetMatchMedia,
   setMediaQueryMatches,
 } from "../../test-fixtures/match-media";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResumeProfile } from "../../resume-data";
 import { calculateHeroCodePosition } from "../../status";
 import { resumeProfile } from "../../test-fixtures/resume-profile";
 import { HeroSection } from "./HeroSection";
+
+vi.mock("./hero/HeroCoreSkills", () => ({
+  HeroCoreSkills: () => null,
+}));
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const HERO_INTRODUCTION =
@@ -89,14 +99,19 @@ describe("HeroSection content", () => {
     expect(section.querySelector(".hero-introduction")?.textContent).toBe(
       HERO_INTRODUCTION,
     );
-    expect(section.textContent).not.toContain(resumeProfile.summary[0]);
+    expect(
+      section.querySelector(".hero-slide[aria-hidden='false']")?.textContent,
+    ).not.toContain(resumeProfile.summary[0].detail);
   });
 
   it("is labelled by its title and is not a navigation anchor", () => {
     const { section } = renderHero();
 
-    expect(section.getAttribute("aria-labelledby")).toBe("hero-title");
-    expect(section.hasAttribute("id")).toBe(false);
+    expect(section.getAttribute("aria-label")).toBe(
+      `${resumeProfile.name} professional highlights`,
+    );
+    expect(section.getAttribute("aria-roledescription")).toBe("carousel");
+    expect(section.id).toBe("about");
     expect(section.hasAttribute("data-resume-section")).toBe(false);
   });
 
@@ -118,7 +133,9 @@ describe("HeroSection content", () => {
     const contact = screen.getByRole("link", { name: "Get in touch" });
     const experience = screen.getByRole("link", { name: "View experience" });
 
-    expect(section.querySelectorAll("a")).toHaveLength(2);
+    expect(
+      section.querySelectorAll(".hero-slide[aria-hidden='false'] a"),
+    ).toHaveLength(2);
     expect(contact.getAttribute("href")).toBe(
       `mailto:${resumeProfile.details.email}`,
     );
@@ -132,7 +149,11 @@ describe("HeroSection content", () => {
 
     expect(section.textContent).not.toContain("View GitHub");
     expect(section.textContent).not.toContain("PDF");
-    expect(section.querySelector("button")).toBeNull();
+    expect(
+      section.querySelectorAll(
+        ".hero-slide[aria-hidden='false'] .hero-actions a",
+      ),
+    ).toHaveLength(2);
   });
 
   it("renders the fixed monogram and code badges as decoration", () => {
@@ -150,6 +171,42 @@ describe("HeroSection content", () => {
     expect(textOf(".hero-code-left")).toBe("</>");
     expect(textOf(".hero-code-right")).toBe("{ }");
     expect(visual.querySelectorAll(".hero-orbit")).toHaveLength(2);
+  });
+
+  it("hides cloned and inactive slides from assistive technology", () => {
+    const { section } = renderHero();
+    const clones = section.querySelectorAll('.hero-slide[data-clone="true"]');
+    const inactive = section.querySelector("#hero-slide-1");
+
+    expect(section.querySelectorAll(".hero-slide")).toHaveLength(9);
+    for (const slide of clones) {
+      expect(slide.getAttribute("aria-hidden")).toBe("true");
+      expect(slide.hasAttribute("inert")).toBe(true);
+    }
+    expect(inactive?.getAttribute("aria-hidden")).toBe("true");
+    expect(inactive?.hasAttribute("inert")).toBe(true);
+    expect(
+      section.querySelector(".hero-carousel-track")?.getAttribute("aria-live"),
+    ).toBe("off");
+  });
+
+  it("announces the current summary when stopped and renders no clones without summaries", () => {
+    const { section } = renderHero();
+    fireEvent.pointerEnter(section);
+    expect(
+      section.querySelector(".hero-carousel-track")?.getAttribute("aria-live"),
+    ).toBe("polite");
+
+    const empty = renderHero({ ...resumeProfile, summary: [] });
+    expect(empty.section.querySelectorAll(".hero-slide")).toHaveLength(1);
+    expect(
+      empty.section.querySelectorAll('.hero-slide[data-clone="true"]'),
+    ).toHaveLength(0);
+    expect(
+      empty.section
+        .querySelector("#hero-slide-0")
+        ?.getAttribute("aria-labelledby"),
+    ).toBeNull();
   });
 });
 

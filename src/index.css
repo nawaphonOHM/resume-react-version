@@ -502,24 +502,6 @@ a {
   --ring-border-radius-large: 0.25rem;
 }
 
-.desktop-control {
-  display: none;
-}
-
-.mobile-control {
-  display: inline-flex;
-}
-
-@media (min-width: 48rem) {
-  .desktop-control {
-    display: inline-flex;
-  }
-
-  .mobile-control {
-    display: none;
-  }
-}
-
 @media (max-width: 47.99rem) {
   .navigation-toolbar {
     min-height: 4rem;
@@ -803,10 +785,6 @@ a {
   text-transform: uppercase;
 }
 
-.section-kicker-light {
-  color: #a9d0ff;
-}
-
 .section-title {
   margin: 0;
   color: var(--resume-text);
@@ -830,10 +808,8 @@ a {
 }
 
 /* Ring UI islands draw the card surface; the wrappers own shadow and geometry. */
-.summary-card,
 .experience-card,
-.education-card,
-.profile-card {
+.education-card {
   color: var(--resume-text);
   --ring-line-color: var(--resume-border);
   --ring-content-background-color: var(--resume-surface);
@@ -1175,115 +1151,465 @@ a {
   }
 }
 
-/* Professional summary */
-.summary-list {
-  margin-bottom: 0;
+.hero-section {
+  display: block;
+  min-height: unset;
+  padding: 0;
+  border-color: color-mix(in srgb, var(--resume-sidebar-text) 12%, transparent);
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      color-mix(in srgb, var(--resume-sidebar-text) 18%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(
+      135deg,
+      var(--resume-sidebar),
+      color-mix(in srgb, var(--resume-sidebar) 74%, var(--resume-brand)),
+      var(--resume-sidebar)
+    );
+  color: var(--resume-sidebar-text);
+}
+
+.hero-section::after {
+  background: color-mix(in srgb, var(--resume-sidebar-text) 10%, transparent);
+  pointer-events: none;
+}
+
+.hero-carousel-viewport {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.hero-carousel-track {
+  display: flex;
+  align-items: stretch;
+  transform: translateX(var(--hero-track-offset, 0%));
+  transition: transform 650ms cubic-bezier(0.22, 0.72, 0.2, 1);
+  will-change: transform;
+}
+
+.hero-carousel-track.is-snapping {
+  transition: none;
+}
+
+.hero-slide {
+  position: relative;
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: clamp(36rem, 62vw, 46rem);
+  align-items: center;
+  padding: clamp(3rem, 8vw, 7rem) clamp(1.25rem, 6vw, 5.5rem);
+  overflow-wrap: anywhere;
+}
+
+.hero-intro-layout {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid
+    color-mix(in srgb, var(--resume-sidebar-text) 16%, transparent);
+  border-radius: clamp(1.25rem, 4vw, 2rem);
+  background: color-mix(in srgb, var(--resume-sidebar) 86%, transparent);
+  box-shadow: 0 1.5rem 4rem var(--resume-shadow-color);
+}
+
+.hero-copy {
+  max-width: 46rem;
+}
+
+.hero-kicker {
+  color: color-mix(
+    in srgb,
+    var(--resume-sidebar-text) 82%,
+    var(--resume-brand)
+  );
+}
+
+.status-dot {
+  border-color: color-mix(in srgb, var(--resume-sidebar-text) 45%, transparent);
+}
+
+.hero-role {
+  color: var(--resume-sidebar-text);
+}
+
+.hero-introduction {
+  color: color-mix(
+    in srgb,
+    var(--resume-sidebar-text) 88%,
+    var(--resume-brand)
+  );
+}
+
+.hero-actions {
+  --ring-button-primary-background-color: var(--resume-sidebar-text);
+  --ring-main-hover-color: var(--resume-brand-soft);
+  --ring-white-text-color: var(--resume-sidebar);
+  --ring-text-color: var(--resume-sidebar-text);
+  --ring-borders-color: color-mix(
+    in srgb,
+    var(--resume-sidebar-text) 48%,
+    transparent
+  );
+  --ring-border-accent-color: var(--resume-sidebar-text);
+  --ring-border-hover-color: var(--resume-brand);
+}
+
+.hero-code {
+  color: var(--resume-brand);
+}
+
+.hero-orbit {
+  border-color: color-mix(in srgb, var(--resume-sidebar-text) 28%, transparent);
+}
+
+.hero-monogram {
+  border-color: color-mix(in srgb, var(--resume-sidebar-text) 30%, transparent);
+  background: color-mix(in srgb, var(--resume-sidebar-text) 11%, transparent);
+  box-shadow: inset 0 0 2rem
+    color-mix(in srgb, var(--resume-sidebar-text) 8%, transparent);
+}
+
+.hero-slide--summary {
+  place-items: center;
+}
+
+.hero-summary-card {
+  display: grid;
+  width: min(100%, 58rem);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border: 1px solid
+    color-mix(in srgb, var(--resume-sidebar-text) 18%, transparent);
+  border-radius: clamp(1.25rem, 4vw, 2.25rem);
+  background: color-mix(
+    in srgb,
+    var(--resume-sidebar) 92%,
+    var(--resume-sidebar-text)
+  );
+  box-shadow: 0 2rem 5rem var(--resume-shadow-color);
+}
+
+.hero-summary-card__order {
+  margin: 0;
+  color: var(--resume-brand);
+  font-size: clamp(2rem, 8vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-summary-card__copy {
+  max-width: 44rem;
+}
+
+.hero-summary-card__title {
+  margin: 0;
+  color: var(--resume-sidebar-text);
+  font-size: clamp(1.75rem, 5vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.hero-summary-card__detail {
+  margin: 1.25rem 0 0;
+  color: color-mix(
+    in srgb,
+    var(--resume-sidebar-text) 86%,
+    var(--resume-brand)
+  );
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.hero-core-skills {
+  margin: 1.75rem 0;
+}
+
+.hero-core-skills__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.summary-card {
-  display: grid;
-  border-radius: 1.25rem;
-  --ring-border-radius-large: 1.25rem;
-  --ring-content-background-color: color-mix(
-    in srgb,
-    var(--resume-surface) 94%,
-    var(--resume-brand-soft)
+.hero-core-skills__item {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid
+    color-mix(in srgb, var(--resume-sidebar-text) 18%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--resume-sidebar-text) 8%, transparent);
+  color: var(--resume-sidebar-text);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.hero-skill-icon {
+  display: block;
+  flex: none;
+  border-radius: 0.3rem;
+  object-fit: contain;
+}
+
+.hero-card-shine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero-card-shine::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    var(--card-shine-angle, 115deg),
+    transparent 24%,
+    color-mix(in srgb, var(--resume-sidebar-text) 16%, transparent) 48%,
+    transparent 72%
   );
+  background-position: var(--card-shine-position, top left);
+  background-size: 220% 220%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-position 420ms ease,
+    opacity 240ms ease;
 }
 
-.summary-card:hover {
-  box-shadow: 0 1rem 2.5rem rgb(12 45 76 / 8%);
-  --ring-line-color: color-mix(
+.hero-card-shine > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-card-shine[data-card-shine-active="true"]::after {
+  background-position: center;
+  opacity: 1;
+}
+
+.hero-controls-dock {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  min-height: 1px;
+}
+
+.hero-controls-dock__anchor {
+  display: block;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.hero-controls-dock__content {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0 1rem 1.25rem;
+}
+
+.hero-controls-dock--floating .hero-controls-dock__content {
+  position: fixed;
+  z-index: 20;
+  inset-inline-start: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: auto;
+  padding: 0;
+  transform: translateX(-50%);
+}
+
+.hero-carousel-controls {
+  --ring-main-color: var(--resume-sidebar-text);
+  --ring-main-hover-color: var(--resume-brand);
+  --ring-text-color: var(--resume-sidebar-text);
+  --ring-heading-color: var(--resume-sidebar-text);
+  --ring-secondary-color: var(--resume-muted);
+  --ring-borders-color: color-mix(
     in srgb,
-    var(--resume-accent) 45%,
-    var(--resume-border)
+    var(--resume-sidebar-text) 22%,
+    transparent
   );
+  --ring-border-hover-color: var(--resume-brand);
+  --ring-content-background-color: var(--resume-sidebar);
+  --ring-hover-background-color: var(--resume-brand-soft);
+  --ring-selected-background-color: var(--resume-brand-soft);
+  --ring-popup-background-color: var(--resume-sidebar);
+  --ring-popup-shadow-color: var(--resume-shadow-color);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid
+    color-mix(in srgb, var(--resume-sidebar-text) 20%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--resume-sidebar) 82%, transparent);
+  box-shadow: 0 0.75rem 2rem var(--resume-shadow-color);
+  -webkit-backdrop-filter: blur(1rem);
+  backdrop-filter: blur(1rem);
 }
 
-.summary-card-content {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-  padding: 1rem 1.5rem;
+.hero-carousel-tablist,
+.hero-carousel-tabs,
+.hero-carousel-tab-list {
+  display: flex;
+  align-items: center;
 }
 
-.summary-number {
-  display: grid;
-  width: 2.45rem;
-  height: 2.45rem;
-  place-items: center;
-  border-radius: 0.75rem;
-  background: var(--resume-brand-soft);
-  color: var(--resume-brand);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+.hero-carousel-tab-list {
+  gap: 0.35rem;
 }
 
-.summary-card p {
-  margin: 0;
-  color: var(--resume-text);
-  line-height: 1.7;
+.hero-carousel-tab {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--resume-sidebar-text);
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.hero-carousel-tab:hover,
+.hero-carousel-tab--selected {
+  border-color: color-mix(in srgb, var(--resume-sidebar-text) 25%, transparent);
+  background: color-mix(in srgb, var(--resume-sidebar-text) 12%, transparent);
+}
+
+.hero-carousel-tab:focus-visible {
+  outline: 0.125rem solid var(--resume-focus);
+  outline-offset: 0.125rem;
+}
+
+.hero-carousel-dot {
+  display: block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--resume-sidebar-text) 0%,
+    var(--resume-sidebar-text) var(--hero-carousel-progress),
+    color-mix(in srgb, var(--resume-sidebar-text) 28%, transparent)
+      var(--hero-carousel-progress),
+    color-mix(in srgb, var(--resume-sidebar-text) 28%, transparent) 100%
+  );
+  box-shadow: 0 0 0.5rem
+    color-mix(in srgb, var(--resume-sidebar-text) 18%, transparent);
+}
+
+.hero-carousel-playback {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid
+    color-mix(in srgb, var(--resume-sidebar-text) 24%, transparent);
+  border-radius: 9999px;
+  color: var(--resume-sidebar-text);
+}
+
+.hero-carousel-playback:hover {
+  background: color-mix(in srgb, var(--resume-sidebar-text) 12%, transparent);
+}
+
+@media (min-width: 62rem) {
+  .hero-intro-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem);
+  }
 }
 
 @media (max-width: 30rem) {
-  .summary-card-content {
-    grid-template-columns: 1fr;
+  .hero-slide {
+    min-height: 35rem;
+    padding-block: 3.25rem;
+  }
+
+  .hero-summary-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .summary-card {
-    transition:
-      transform 180ms ease,
-      box-shadow 180ms ease;
+@media (prefers-reduced-motion: reduce) {
+  .hero-carousel-track {
+    transition: none;
   }
 
-  .summary-card:hover {
-    transform: translateY(-0.2rem);
+  .hero-card-shine::after,
+  .hero-carousel-tab,
+  .hero-carousel-playback {
+    transition: none;
+  }
+
+  .hero-card-shine[data-card-shine-active="true"]::after {
+    opacity: 0;
   }
 }
 
 @media print {
-  .summary-section {
-    padding: 7mm 0 5mm;
+  .hero-section {
+    min-height: 0;
+    overflow: visible;
+    border-color: var(--resume-sidebar);
+    background: var(--resume-sidebar);
+    color: var(--resume-sidebar-text);
   }
 
-  .summary-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.5mm;
-    margin-top: 4mm;
+  .hero-carousel-viewport {
+    overflow: visible;
   }
 
-  .summary-card,
-  .summary-card:hover {
-    border-radius: 2.5mm;
-    box-shadow: none;
+  .hero-carousel-track {
+    display: block;
     transform: none;
     transition: none;
+  }
+
+  .hero-slide {
+    display: block;
+    min-height: 0;
+    padding: 1.25rem;
     break-inside: avoid;
-    --ring-border-radius-large: 2.5mm;
   }
 
-  .summary-card-content {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2.5mm;
-    padding: 1rem 3mm;
+  .hero-slide[data-clone="true"] {
+    display: none;
   }
 
-  .summary-number {
-    width: 7mm;
-    height: 7mm;
-    border-radius: 1.5mm;
-    font-size: 6pt;
+  .hero-summary-card {
+    width: 100%;
+    padding: 1rem;
+    box-shadow: none;
   }
 
-  .summary-card p {
-    font-size: 8pt;
-    line-height: 1.35;
+  .hero-controls-dock {
+    display: none;
   }
 }
 
@@ -1877,214 +2203,5 @@ a {
     gap: 4mm;
     align-items: center;
     padding: 3mm 4mm;
-  }
-}
-
-/* Skills banner */
-.skills-panel {
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: clamp(1.5rem, 4vw, 2.25rem);
-  background:
-    radial-gradient(circle at 100% 0%, rgb(94 174 255 / 20%), transparent 36%),
-    var(--resume-sidebar);
-  color: var(--resume-sidebar-text);
-  box-shadow: var(--resume-shadow);
-}
-
-.skills-panel-content {
-  display: grid;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: center;
-  padding: clamp(2rem, 6vw, 4.5rem);
-}
-
-.skills-panel .section-title {
-  color: var(--resume-sidebar-text);
-}
-
-.skills-lead {
-  margin: 1rem 0 0;
-  color: #c6daee;
-  line-height: 1.7;
-}
-
-/* Chips stay legible on the permanently dark skills surface. */
-.skills-panel .chip-set {
-  --ring-text-color: #ffffff;
-  --ring-line-color: rgb(255 255 255 / 28%);
-  --ring-grey-container-light-color: rgb(255 255 255 / 12%);
-}
-
-@media (min-width: 48rem) {
-  .skills-panel-content {
-    grid-template-columns: minmax(0, 1.1fr) minmax(18rem, 0.9fr);
-  }
-}
-
-@media print {
-  .skills-section {
-    padding: 0;
-  }
-
-  .skills-panel {
-    border-radius: 3mm;
-    background: #0b2847;
-    color: #ffffff;
-    box-shadow: none;
-    break-inside: avoid;
-  }
-
-  .skills-panel-content {
-    grid-template-columns: 1fr 1fr;
-    gap: 8mm;
-    padding: 6mm 7mm;
-  }
-
-  .skills-lead {
-    margin-top: 2mm;
-    font-size: 8pt;
-    line-height: 1.4;
-  }
-}
-
-/* Profile details and external links */
-.profile-card {
-  display: grid;
-  border-radius: 1.4rem;
-  --ring-border-radius-large: 1.4rem;
-}
-
-.profile-card-header {
-  display: flex;
-  padding: clamp(1.35rem, 3vw, 2rem);
-}
-
-.profile-card-avatar {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  margin-bottom: 1rem;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--resume-brand-soft);
-  color: var(--resume-brand);
-}
-
-.profile-card-heading {
-  margin: 0 1rem;
-}
-
-.profile-card-title {
-  color: var(--resume-text);
-  font-size: 1.375rem;
-  font-weight: 750;
-  line-height: normal;
-}
-
-.profile-card-subtitle {
-  color: var(--resume-muted);
-  font-weight: 600;
-  letter-spacing: 0.009rem;
-  line-height: normal;
-}
-
-.profile-card-content {
-  padding: clamp(1.35rem, 3vw, 2rem);
-}
-
-/* Definition rows reserve label width but let long values wrap safely. */
-.profile-details {
-  display: grid;
-  gap: 0;
-  margin: 0;
-}
-
-.profile-details > div {
-  display: grid;
-  grid-template-columns: minmax(7rem, 0.45fr) minmax(0, 1fr);
-  gap: 1rem;
-  padding-block: 0.9rem;
-  border-bottom: 1px solid var(--resume-border);
-}
-
-.profile-details > div:first-child {
-  padding-top: 0;
-}
-
-.profile-details > div:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.profile-details dt {
-  color: var(--resume-muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.profile-details dd {
-  min-width: 0;
-  margin: 0;
-  color: var(--resume-text);
-  overflow-wrap: anywhere;
-}
-
-.profile-details dd a {
-  color: var(--resume-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-@media (max-width: 30rem) {
-  .profile-details > div {
-    grid-template-columns: 1fr;
-    gap: 0.35rem;
-  }
-}
-
-@media print {
-  .profile-section {
-    padding: 7mm 0 0;
-  }
-
-  .profile-card {
-    border-radius: 2.5mm;
-    break-inside: avoid;
-    --ring-border-radius-large: 2.5mm;
-  }
-
-  .profile-card-header,
-  .profile-card-content {
-    padding: 3.5mm 4mm;
-  }
-
-  .profile-card-avatar {
-    display: none;
-  }
-
-  .profile-card-title {
-    font-size: 10pt;
-  }
-
-  .profile-card-subtitle {
-    font-size: 7pt;
-  }
-
-  .profile-details > div {
-    grid-template-columns: 28mm minmax(0, 1fr);
-    gap: 3mm;
-    padding-block: 2mm;
-  }
-
-  .profile-details dt {
-    font-size: 6.5pt;
-  }
-
-  .profile-details dd {
-    font-size: 7.5pt;
   }
 }

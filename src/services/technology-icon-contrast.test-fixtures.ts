@@ -197,9 +197,15 @@ export function fixture(options: FixtureOptions = {}) {
 }
 
 export function serviceWith(loader: () => unknown) {
+  const enhance = createTechnologyIconEnhancer(() =>
+    Promise.resolve({ default: loader() }),
+  );
   return {
-    enhanceTechnologyIcon: createTechnologyIconEnhancer(() =>
-      Promise.resolve({ default: loader() }),
-    ),
+    enhanceTechnologyIcon: (src: string, width: number, height: number) =>
+      enhance({ src, width, height }),
   };
 }
+
+export type TestTechnologyIconEnhancer = ReturnType<
+  typeof serviceWith
+>["enhanceTechnologyIcon"];

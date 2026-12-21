@@ -39,11 +39,11 @@ class TestIntersectionObserver implements IntersectionObserver {
     return [];
   }
 
-  intersect(target: Element): void {
+  intersect(target: Element, isIntersecting = true): void {
     const entry = {
       target,
-      isIntersecting: true,
-      intersectionRatio: 1,
+      isIntersecting,
+      intersectionRatio: isIntersecting ? 1 : 0,
       boundingClientRect: {} as DOMRectReadOnly,
       intersectionRect: {} as DOMRectReadOnly,
       rootBounds: null,
